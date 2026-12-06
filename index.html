@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>РАЗЛИТО — магазин</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0f0e0d; --card:#1a1816; --card2:#221f1c; --line:#2e2a26;
+  --text:#f3efe9; --muted:#a39b91; --gold:#c9a86a; --gold2:#e2c48b; --danger:#d9776b;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 110px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,rgba(15,14,13,0));padding:14px 0 8px}
+.logo{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.logo b{font:600 22px/1 Georgia,"Times New Roman",serif;letter-spacing:.18em;color:var(--gold2)}
+.logo span{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.search{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;outline:none}
+.search:focus{border-color:var(--gold)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--muted)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+.brandsel{flex:0 0 auto;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;max-width:180px}
+.count{font-size:12px;color:var(--muted);margin:6px 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.ph{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#2b2620,#14120f 70%);position:relative}
+.ph img{width:100%;height:100%;object-fit:cover}
+.mono{font:600 30px/1 Georgia,serif;color:var(--gold);letter-spacing:.06em;text-align:center;padding:0 10px}
+.mono small{display:block;font:500 10px/1.3 -apple-system,Roboto,sans-serif;letter-spacing:.14em;color:var(--muted);margin-top:8px;text-transform:uppercase}
+.tag{position:absolute;left:8px;top:8px;font-size:10px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.55);color:var(--gold2);letter-spacing:.04em}
+.info{padding:10px 11px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.br{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.nm{font-weight:600;font-size:14px;line-height:1.25}
+.pr{margin-top:auto;padding-top:6px;color:var(--gold2);font-weight:600;font-size:14px}
+.pr.ask{color:var(--muted);font-weight:500;font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+.cartbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;background:var(--gold);color:#1a1408;font-weight:700;border-radius:14px;padding:14px 22px;min-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+.cartbtn.show{display:block}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card2);border-radius:20px 20px 0 0;max-height:88vh;overflow:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;max-width:720px;margin:0 auto}
+.sheet.open{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+.s-br{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.s-nm{font:600 22px/1.2 Georgia,serif;margin:2px 0 4px}
+.s-meta{font-size:13px;color:var(--muted);margin-bottom:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:14px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--card)}
+.opt b{display:block;font-size:15px}
+.opt span{font-size:13px;color:var(--gold2)}
+.opt.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:18px}
+.qty b{min-width:22px;text-align:center}
+.primary{width:100%;margin-top:14px;padding:14px;border-radius:14px;background:var(--gold);color:#1a1408;font-weight:700;font-size:16px}
+.primary:disabled{opacity:.45}
+.ghost{width:100%;margin-top:8px;padding:12px;border-radius:14px;border:1px solid var(--line);color:var(--muted)}
+.ci{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ci .t{flex:1}
+.ci .t b{display:block;font-size:14px}
+.ci .t small{color:var(--muted);font-size:12px}
+.ci .p{color:var(--gold2);font-weight:600;white-space:nowrap}
+.rm{color:var(--danger);font-size:12px;margin-top:4px}
+.total{display:flex;justify-content:space-between;font-size:17px;font-weight:700;padding:14px 0 4px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:.92}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><b>РАЗЛИТО</b><span>распив и флаконы</span></div>
+    <input id="q" class="search" type="search" placeholder="Поиск: бренд или аромат" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </header>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+</div>
+<button class="cartbtn" id="cartbtn"></button>
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Настройки =====
+// Ссылка на опубликованную Google-таблицу (Файл → Поделиться → Опубликовать в интернете → CSV).
+// Пока пусто — используется встроенный каталог ниже.
+const SHEET_CSV_URL = "";
+const MANAGER = "razlito_zakaz";
+const FALLBACK = [{"id":1,"brand":"Montale","name":"Vanilla Extasy","gender":"для неё","note":"","stock":"да","volume":100,"flacon":6400,"p2":200,"p5":500,"p10":900,"p20":1600,"show":"да"},{"id":2,"brand":"Montale","name":"Amber & Spices","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":9300,"p2":300,"p5":700,"p10":1300,"p20":2400,"show":"да"},{"id":3,"brand":"Montale","name":"Mango Manga","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":5700,"p2":200,"p5":400,"p10":800,"p20":1500,"show":"да"},{"id":4,"brand":"Montale","name":"Roses Musk","gender":"для неё","note":"","stock":"да","volume":100,"flacon":5000,"p2":200,"p5":400,"p10":700,"p20":1300,"show":"да"},{"id":5,"brand":"Montale","name":"Pure Gold","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":6,"brand":"Montale","name":"Rose Elixir","gender":"для неё","note":"","stock":"да","volume":100,"flacon":9300,"p2":300,"p5":700,"p10":1300,"p20":2400,"show":"да"},{"id":7,"brand":"Montale","name":"Soleil de Capri","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":5100,"p2":200,"p5":400,"p10":700,"p20":1300,"show":"да"},{"id":8,"brand":"Montale","name":"Starry Nights","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":9,"brand":"Amouage","name":"Guidance","gender":"для неё","note":"","stock":"да","volume":100,"flacon":15400,"p2":600,"p5":1200,"p10":2100,"p20":3900,"show":"да"},{"id":10,"brand":"Amouage","name":"Guidance 46","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":11,"brand":"Amouage","name":"Honour 43","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":12,"brand":"Amouage","name":"Journey","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":13,"brand":"Amouage","name":"Interlude (маленький синий)","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":14,"brand":"Amouage","name":"Interlude (высокий тёмно-синий)","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":15,"brand":"Amouage","name":"синий с гербом (фото 5)","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":16,"brand":"Versace","name":"Pour Homme","gender":"для него","note":"","stock":"да","volume":100,"flacon":6000,"p2":200,"p5":500,"p10":800,"p20":1500,"show":"да"},{"id":17,"brand":"Lalique","name":"Encre Noire","gender":"для него","note":"","stock":"да","volume":100,"flacon":6600,"p2":200,"p5":500,"p10":900,"p20":1700,"show":"да"},{"id":18,"brand":"John Varvatos","name":"Artisan","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":19,"brand":"Franck Boclet","name":"Tonka","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":20,"brand":"Parfums de Marly","name":"Pegasus Exclusif","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":21,"brand":"Chanel","name":"Bleu de Chanel EDP","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":22,"brand":"Versace","name":"Man Eau Fraiche","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":23,"brand":"Creed","name":"Aventus","gender":"для него","note":"","stock":"да","volume":100,"flacon":14800,"p2":600,"p5":1100,"p10":2000,"p20":3800,"show":"да"},{"id":24,"brand":"Roja","name":"Elysium Pour Homme","gender":"для него","note":"","stock":"да","volume":100,"flacon":18100,"p2":700,"p5":1400,"p10":2500,"p20":4600,"show":"нет"},{"id":25,"brand":"Hugo Boss","name":"Boss The Scent","gender":"для него","note":"","stock":"да","volume":100,"flacon":4400,"p2":200,"p5":300,"p10":600,"p20":1100,"show":"да"},{"id":26,"brand":"Nasomatto","name":"Black Afgano","gender":"унисекс","note":"","stock":"да","volume":30,"flacon":10300,"p2":1300,"p5":2600,"p10":4700,"p20":8800,"show":"да"},{"id":27,"brand":"Dior","name":"Homme Intense","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":28,"brand":"Emporio Armani","name":"Stronger With You","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"нет"},{"id":29,"brand":"Moresque","name":"Rand","gender":"унисекс","note":"","stock":"да","volume":50,"flacon":8000,"p2":600,"p5":1200,"p10":2200,"p20":4100,"show":"да"},{"id":30,"brand":"Versace","name":"Bright Crystal","gender":"для неё","note":"","stock":"да","volume":90,"flacon":5700,"p2":200,"p5":500,"p10":900,"p20":1600,"show":"да"},{"id":31,"brand":"Versace","name":"Crystal Noir","gender":"для неё","note":"","stock":"да","volume":90,"flacon":4700,"p2":200,"p5":400,"p10":700,"p20":1300,"show":"да"},{"id":32,"brand":"Dior","name":"Miss Dior Blooming Bouquet","gender":"для неё","note":"","stock":"да","volume":100,"flacon":9600,"p2":400,"p5":700,"p10":1300,"p20":2500,"show":"да"},{"id":33,"brand":"Dior","name":"Miss Dior Rose N'Roses","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":34,"brand":"Giorgio Armani","name":"Privé Rose Milano","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":13600,"p2":500,"p5":1000,"p10":1900,"p20":3500,"show":"да"},{"id":35,"brand":"Giorgio Armani","name":"Privé Pivoine Suzhou","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":36,"brand":"Carner Barcelona","name":"Salado","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":37,"brand":"Carner Barcelona","name":"Bobo","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":38,"brand":"Yves Saint Laurent","name":"Libre EDP","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":39,"brand":"Yves Saint Laurent","name":"Black Opium","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":40,"brand":"Hormone Paris","name":"GABA","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":12900,"p2":500,"p5":1000,"p10":1800,"p20":3300,"show":"да"},{"id":41,"brand":"Mancera","name":"Roses Vanille","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":42,"brand":"Dolce & Gabbana","name":"Pineapple","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":22600,"p2":800,"p5":1700,"p10":3100,"p20":5800,"show":"да"},{"id":43,"brand":"Lanvin","name":"Modern Princess","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":44,"brand":"Dr. Gritti","name":"Adèle","gender":"для неё","note":"","stock":"да","volume":100,"flacon":7600,"p2":300,"p5":600,"p10":1000,"p20":1900,"show":"да"},{"id":45,"brand":"Givenchy","name":"L'Interdit","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":46,"brand":"Essential Parfums","name":"Bois Impérial","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":5700,"p2":200,"p5":400,"p10":800,"p20":1500,"show":"да"},{"id":47,"brand":"Simimi","name":"Blanc de Sisa","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":48,"brand":"Tiffany & Co","name":"Eau de Parfum","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":49,"brand":"Thomas Kosmala","name":"Candy","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":50,"brand":"Thomas Kosmala","name":"No 4 Après l'Amour","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":51,"brand":"Tiffany & Co","name":"Tiffany & Love For Her","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":52,"brand":"Kajal","name":"Lamar","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":53,"brand":"Xerjoff","name":"Casamorati Lira","gender":"для неё","note":"","stock":"да","volume":100,"flacon":10100,"p2":400,"p5":800,"p10":1400,"p20":2600,"show":"да"},{"id":54,"brand":"Nina Ricci","name":"Nina","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":55,"brand":"Carolina Herrera","name":"Good Girl Blush","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":56,"brand":"Lancôme","name":"Idôle","gender":"для неё","note":"","stock":"да","volume":100,"flacon":6000,"p2":200,"p5":500,"p10":800,"p20":1500,"show":"да"},{"id":57,"brand":"Chanel","name":"Chance Eau Tendre","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":58,"brand":"Gucci","name":"Flora Gorgeous Gardenia","gender":"для неё","note":"","stock":"да","volume":100,"flacon":5600,"p2":200,"p5":400,"p10":800,"p20":1400,"show":"да"},{"id":59,"brand":"Chopard","name":"Vétiver d'Haïti au Thé Vert","gender":"унисекс","note":"","stock":"да","volume":80,"flacon":13800,"p2":600,"p5":1300,"p10":2400,"p20":4400,"show":"да"},{"id":60,"brand":"Christian Louboutin","name":"Loubifunk","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":61,"brand":"Juliette Has a Gun","name":"Not a Perfume","gender":"для неё","note":"","stock":"да","volume":100,"flacon":6900,"p2":300,"p5":500,"p10":900,"p20":1800,"show":"да"},{"id":62,"brand":"Karl Lagerfeld","name":"Ikonik Pour Femme","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":63,"brand":"Xerjoff","name":"Erba Pura","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8100,"p2":300,"p5":600,"p10":1100,"p20":2100,"show":"да"},{"id":64,"brand":"Frederic Malle","name":"Portrait of a Lady","gender":"для неё","note":"","stock":"да","volume":100,"flacon":18100,"p2":700,"p5":1400,"p10":2500,"p20":4600,"show":"да"},{"id":65,"brand":"Serge Lutens","name":"L'Orpheline","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":66,"brand":"Serge Lutens","name":"Féminité du Bois","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":67,"brand":"Initio","name":"Rehab","gender":"унисекс","note":"","stock":"да","volume":90,"flacon":18400,"p2":800,"p5":1500,"p10":2800,"p20":5200,"show":"да"},{"id":68,"brand":"Initio","name":"Musk Therapy","gender":"унисекс","note":"","stock":"да","volume":90,"flacon":13200,"p2":600,"p5":1100,"p10":2000,"p20":3800,"show":"да"},{"id":69,"brand":"Initio","name":"Paragon","gender":"унисекс","note":"","stock":"да","volume":90,"flacon":16800,"p2":700,"p5":1400,"p10":2600,"p20":4800,"show":"да"},{"id":70,"brand":"Initio","name":"Psychedelic Love","gender":"унисекс","note":"","stock":"да","volume":90,"flacon":11000,"p2":500,"p5":900,"p10":1700,"p20":3100,"show":"да"},{"id":71,"brand":"Initio","name":"Oud for Greatness","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":72,"brand":"Parfums de Marly","name":"Delina","gender":"для неё","note":"","stock":"да","volume":75,"flacon":13100,"p2":700,"p5":1300,"p10":2400,"p20":4500,"show":"да"},{"id":73,"brand":"Parfums de Marly","name":"Cassili","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":74,"brand":"Parfums de Marly","name":"Valaya","gender":"для неё","note":"","stock":"да","volume":75,"flacon":13200,"p2":700,"p5":1300,"p10":2400,"p20":4500,"show":"да"},{"id":75,"brand":"Attar Collection","name":"Hayati","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":11700,"p2":400,"p5":900,"p10":1600,"p20":3000,"show":"да"},{"id":76,"brand":"Attar Collection","name":"Azora","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":77,"brand":"Attar Collection","name":"Musk Kashmir","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":7500,"p2":300,"p5":600,"p10":1000,"p20":1900,"show":"да"},{"id":78,"brand":"Attar Collection","name":"Second Skin","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":79,"brand":"Attar Collection","name":"Al Rayhan","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":80,"brand":"Zielinski & Rozen","name":"Black Pepper & Amber, Neroli","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":5700,"p2":200,"p5":400,"p10":800,"p20":1500,"show":"да"},{"id":81,"brand":"Zielinski & Rozen","name":"Vanilla Blend","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":82,"brand":"Zielinski & Rozen","name":"Oakmoss & Amber","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":83,"brand":"Zielinski & Rozen","name":"Lemongrass & Vetiver","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":84,"brand":"Maison Francis Kurkdjian","name":"Amyris Femme","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":85,"brand":"Maison Francis Kurkdjian","name":"Oud Silk Mood","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":86,"brand":"Maison Francis Kurkdjian","name":"Baccarat Rouge 540 Extrait","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":87,"brand":"Marc-Antoine Barrois","name":"Ganymede","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":13100,"p2":500,"p5":1000,"p10":1800,"p20":3400,"show":"да"},{"id":88,"brand":"Marc-Antoine Barrois","name":"Tilia","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":13100,"p2":500,"p5":1000,"p10":1800,"p20":3400,"show":"да"},{"id":89,"brand":"Marc-Antoine Barrois","name":"B683","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":90,"brand":"Ex Nihilo","name":"Blue Talisman","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":19700,"p2":700,"p5":1500,"p10":2700,"p20":5000,"show":"да"},{"id":91,"brand":"Ex Nihilo","name":"Fleur Narcotique","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":10200,"p2":400,"p5":800,"p10":1400,"p20":2600,"show":"да"},{"id":92,"brand":"Ex Nihilo","name":"Fleur Narcotique Extrait","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":15000,"p2":600,"p5":1100,"p10":2100,"p20":3800,"show":"да"},{"id":93,"brand":"HFC","name":"Devil's Intrigue","gender":"для неё","note":"","stock":"да","volume":75,"flacon":16800,"p2":800,"p5":1700,"p10":3100,"p20":5700,"show":"да"},{"id":94,"brand":"HFC","name":"Wrap Me in Dreams","gender":"унисекс","note":"","stock":"да","volume":75,"flacon":10300,"p2":500,"p5":1000,"p10":1900,"p20":3500,"show":"да"},{"id":95,"brand":"HFC","name":"Wear Love Everywhere","gender":"для неё","note":"","stock":"да","volume":75,"flacon":9200,"p2":500,"p5":900,"p10":1700,"p20":3100,"show":"да"},{"id":96,"brand":"Tiziana Terenzi","name":"Cassiopea","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":9900,"p2":400,"p5":700,"p10":1400,"p20":2500,"show":"да"},{"id":97,"brand":"Tiziana Terenzi","name":"Kirke","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":9200,"p2":300,"p5":700,"p10":1300,"p20":2400,"show":"да"},{"id":98,"brand":"Tiziana Terenzi","name":"Gumin","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":99,"brand":"Tiziana Terenzi","name":"Andromeda","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":100,"brand":"Guerlain","name":"Mandarine Basilic","gender":"для неё","note":"","stock":"да","volume":125,"flacon":8700,"p2":300,"p5":500,"p10":1000,"p20":1800,"show":"да"},{"id":101,"brand":"Guerlain","name":"Aqua Allegoria Flora Cherrysia","gender":"для неё","note":"","stock":"да","volume":75,"flacon":6700,"p2":300,"p5":700,"p10":1200,"p20":2300,"show":"да"},{"id":102,"brand":"Memo","name":"French Leather","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":103,"brand":"Memo","name":"Italian Leather","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":104,"brand":"Kilian","name":"Kissing","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":105,"brand":"Kilian","name":"Princess","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":106,"brand":"Kilian","name":"Love, Don't Be Shy","gender":"для неё","note":"","stock":"да","volume":50,"flacon":13100,"p2":1000,"p5":2000,"p10":3600,"p20":6700,"show":"да"},{"id":107,"brand":"Kilian","name":"Smoke for the Soul","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":108,"brand":"Kilian","name":"Good Girl Gone Bad","gender":"для неё","note":"","stock":"да","volume":50,"flacon":11700,"p2":900,"p5":1800,"p10":3200,"p20":6000,"show":"да"},{"id":109,"brand":"Kilian","name":"Rolling in Love","gender":"унисекс","note":"","stock":"да","volume":50,"flacon":11800,"p2":900,"p5":1800,"p10":3200,"p20":6000,"show":"да"},{"id":110,"brand":"Kilian","name":"Vodka on the Rocks","gender":"унисекс","note":"","stock":"да","volume":50,"flacon":15500,"p2":1200,"p5":2300,"p10":4300,"p20":7900,"show":"да"},{"id":111,"brand":"Clive Christian","name":"Hedonistic","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":112,"brand":"Clive Christian","name":"Matsukita","gender":"унисекс","note":"","stock":"да","volume":50,"flacon":13100,"p2":1000,"p5":2000,"p10":3600,"p20":6700,"show":"да"},{"id":113,"brand":"Giorgio Armani","name":"My Way","gender":"для неё","note":"","stock":"да","volume":90,"flacon":6400,"p2":300,"p5":500,"p10":1000,"p20":1800,"show":"да"},{"id":114,"brand":"Vilhelm Parfumerie","name":"Room Service","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":7900,"p2":300,"p5":600,"p10":1100,"p20":2000,"show":"да"},{"id":115,"brand":"Vilhelm Parfumerie","name":"Dear Polly","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8600,"p2":300,"p5":600,"p10":1200,"p20":2200,"show":"да"},{"id":116,"brand":"Vilhelm Parfumerie","name":"Mango Skin","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8600,"p2":300,"p5":600,"p10":1200,"p20":2200,"show":"да"},{"id":117,"brand":"Escentric Molecules","name":"Molecule 01","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8300,"p2":300,"p5":600,"p10":1100,"p20":2100,"show":"да"},{"id":118,"brand":"Escentric Molecules","name":"Molecule 01 + Mandarin","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8300,"p2":300,"p5":600,"p10":1100,"p20":2100,"show":"да"},{"id":119,"brand":"Escentric Molecules","name":"Molecule 02","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":8000,"p2":300,"p5":600,"p10":1100,"p20":2100,"show":"да"},{"id":120,"brand":"Zarkoperfume","name":"Pink Molecule 090.09","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":6300,"p2":200,"p5":500,"p10":900,"p20":1600,"show":"да"},{"id":121,"brand":"Zarkoperfume","name":"Purple Molecule 070.07","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":122,"brand":"Zarkoperfume","name":"The Muse","gender":"для неё","note":"","stock":"да","volume":100,"flacon":6000,"p2":200,"p5":500,"p10":800,"p20":1500,"show":"да"},{"id":123,"brand":"Boadicea the Victorious","name":"Pure Narcotic","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":124,"brand":"Boadicea the Victorious","name":"Heroine","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":125,"brand":"Le Labo","name":"Bergamote 22","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":13300,"p2":500,"p5":1000,"p10":1800,"p20":3400,"show":"да"},{"id":126,"brand":"Le Labo","name":"Another 13","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":18000,"p2":700,"p5":1400,"p10":2500,"p20":4600,"show":"да"},{"id":127,"brand":"Le Labo","name":"Ylang 49","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":128,"brand":"Le Labo","name":"Santal 33","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":15300,"p2":600,"p5":1100,"p10":2100,"p20":3900,"show":"да"},{"id":129,"brand":"Le Labo","name":"Rose 31","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":16600,"p2":600,"p5":1200,"p10":2300,"p20":4300,"show":"да"},{"id":130,"brand":"Penhaligon's","name":"Mr. Sam","gender":"для него","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":131,"brand":"Jo Malone","name":"Silk Blossom","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":132,"brand":"Richard","name":"Blue Blood","gender":"унисекс","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"},{"id":133,"brand":"Richard","name":"White Chocola","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":7500,"p2":300,"p5":600,"p10":1000,"p20":1900,"show":"да"},{"id":134,"brand":"Jo Malone","name":"Wood Sage & Sea Salt","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":6400,"p2":200,"p5":500,"p10":900,"p20":1600,"show":"да"},{"id":135,"brand":"Jo Malone","name":"Blackberry & Bay","gender":"для неё","note":"","stock":"да","volume":100,"flacon":6900,"p2":300,"p5":500,"p10":900,"p20":1800,"show":"да"},{"id":136,"brand":"Jo Malone","name":"Lime Basil & Mandarin","gender":"унисекс","note":"","stock":"да","volume":100,"flacon":7400,"p2":300,"p5":600,"p10":1000,"p20":1900,"show":"да"},{"id":137,"brand":"Jo Malone","name":"English Pear & Freesia","gender":"для неё","note":"","stock":"да","volume":100,"flacon":5900,"p2":200,"p5":400,"p10":800,"p20":1500,"show":"да"},{"id":138,"brand":"Jo Malone","name":"Nectarine Blossom & Honey","gender":"для неё","note":"","stock":"да","volume":"","flacon":"","p2":"","p5":"","p10":"","p20":"","show":"да"}];
+
+// ===== Telegram =====
+const tg = window.Telegram && window.Telegram.WebApp;
+try { if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#0f0e0d'); tg.setBackgroundColor && tg.setBackgroundColor('#0f0e0d'); } } catch(e){}
+
+// ===== Данные =====
+let ITEMS = [];
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+let cart = store.get('razlito_cart', []);
+let filt = { g:'all', brand:'', q:'' };
+
+function num(v){ const n=parseInt(String(v||'').replace(/[^\d]/g,''),10); return isNaN(n)?null:n; }
+function rub(n){ return n==null?'':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'₽'; }
+
+function parseCSV(text){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','||c===';'){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+    else if(c!=='\r') cur+=c;
+  }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function fromSheet(text){
+  const rows=parseCSV(text).filter(r=>r.some(x=>x.trim()));
+  const h=rows.shift().map(x=>x.trim().toLowerCase());
+  const col=n=>h.indexOf(n);
+  return rows.map((r,i)=>({
+    id:i+1, brand:r[col('бренд')]||'', name:r[col('аромат')]||'', gender:r[col('для кого')]||'',
+    note:r[col('пометка')]||'', show:(r[col('в наличии')]||'да').trim().toLowerCase(),
+    volume:num(r[col('объём флакона, мл')]), flacon:num(r[col('флакон, ₽')]),
+    p2:num(r[col('2 мл, ₽')]), p5:num(r[col('5 мл, ₽')]), p10:num(r[col('10 мл, ₽')]), p20:num(r[col('20 мл, ₽')]),
+    photo:(r[col('фото')]||'').trim()
+  })).filter(x=>x.brand&&x.name);
+}
+function normFallback(a){
+  return a.map(x=>({...x, show:String(x.show||'да').toLowerCase(), volume:num(x.volume), flacon:num(x.flacon), p2:num(x.p2), p5:num(x.p5), p10:num(x.p10), p20:num(x.p20), photo:x.photo||''}));
+}
+async function load(){
+  ITEMS = normFallback(FALLBACK);
+  if(SHEET_CSV_URL){
+    try{
+      const r=await fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now());
+      if(r.ok){ const it=fromSheet(await r.text()); if(it.length) ITEMS=it; }
+    }catch(e){}
+  }
+  ITEMS = ITEMS.filter(x=>x.show!=='нет');
+  ITEMS.sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
+  cart = cart.filter(c=>ITEMS.some(x=>key(x)===c.k));
+  buildChips(); render(); renderCartBtn();
+}
+const key = x => x.brand+'|'+x.name;
+function opts(x){
+  const o=[];
+  [['2 мл','p2'],['5 мл','p5'],['10 мл','p10'],['20 мл','p20']].forEach(([l,k])=>{ if(x[k]) o.push({label:l,price:x[k]}); });
+  if(x.flacon) o.push({label:'Флакон'+(x.volume?' '+x.volume+' мл':''),price:x.flacon});
+  return o;
+}
+function minPrice(x){ const p=opts(x).map(o=>o.price); return p.length?Math.min(...p):null; }
+
+// ===== Каталог =====
+const G = [['all','Все'],['для неё','Для неё'],['для него','Для него'],['унисекс','Унисекс']];
+function buildChips(){
+  const el=document.getElementById('chips');
+  const brands=[...new Set(ITEMS.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b));
+  el.innerHTML=G.map(([v,l])=>`<button class="chip${filt.g===v?' on':''}" data-g="${v}">${l}</button>`).join('')+
+    `<select class="brandsel" id="brand"><option value="">Все бренды</option>${brands.map(b=>`<option${filt.brand===b?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ filt.g=b.dataset.g; buildChips(); render(); });
+  document.getElementById('brand').onchange=e=>{ filt.brand=e.target.value; render(); };
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function initials(b){ const w=b.replace(/[^A-Za-zА-Яа-яЁё0-9 &]/g,' ').split(/\s+/).filter(Boolean); return (w.length>1?w[0][0]+w[1][0]:b.slice(0,2)).toUpperCase(); }
+function genderTag(g){ return g==='для неё'?'для неё':g==='для него'?'для него':g==='унисекс'?'унисекс':''; }
+function visible(){
+  const q=filt.q.trim().toLowerCase();
+  return ITEMS.filter(x=>(filt.g==='all'||x.gender===filt.g)&&(!filt.brand||x.brand===filt.brand)&&(!q||(x.brand+' '+x.name).toLowerCase().includes(q)));
+}
+function render(){
+  const v=visible();
+  document.getElementById('count').textContent=v.length+' '+plural(v.length,['аромат','аромата','ароматов']);
+  const grid=document.getElementById('grid');
+  if(!v.length){ grid.innerHTML='<div class="empty">Ничего не нашлось. Напишите менеджеру — подберём.</div>'; return; }
+  grid.innerHTML=v.map(x=>{
+    const mp=minPrice(x), gt=genderTag(x.gender);
+    return `<button class="card" data-k="${esc(key(x))}">
+      <div class="ph">${x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy">`:`<div class="mono">${esc(initials(x.brand))}<small>${esc(x.brand)}</small></div>`}${gt?`<span class="tag">${gt}</span>`:''}</div>
+      <div class="info"><div class="br">${esc(x.brand)}</div><div class="nm">${esc(x.name)}</div>
+      ${x.note?`<div class="br" style="text-transform:none">${esc(x.note)}</div>`:''}
+      <div class="pr${mp?'':' ask'}">${mp?'от '+rub(mp):'Цену уточнит менеджер'}</div></div></button>`;
+  }).join('');
+  grid.querySelectorAll('.card').forEach(c=>c.onclick=()=>openItem(c.dataset.k));
+}
+function plural(n,f){ const a=n%10,b=n%100; return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]; }
+document.getElementById('q').oninput=e=>{ filt.q=e.target.value; render(); };
+
+// ===== Окно аромата =====
+const sheet=document.getElementById('sheet'), bg=document.getElementById('bg');
+function openSheet(html){ sheet.innerHTML='<div class="grab"></div>'+html; bg.style.display='block'; requestAnimationFrame(()=>sheet.classList.add('open')); try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred('light'); }catch(e){} }
+function closeSheet(){ sheet.classList.remove('open'); setTimeout(()=>{ bg.style.display='none'; },250); }
+bg.onclick=closeSheet;
+function openItem(k){
+  const x=ITEMS.find(i=>key(i)===k); if(!x) return;
+  const o=opts(x); let sel=o.length?0:-1, qty=1;
+  const meta=[genderTag(x.gender), x.note].filter(Boolean).join(' · ');
+  const draw=()=>{
+    openSheet(`<div class="s-br">${esc(x.brand)}</div><div class="s-nm">${esc(x.name)}</div><div class="s-meta">${esc(meta)||'&nbsp;'}</div>
+    ${o.length?`<div class="opts">${o.map((p,i)=>`<button class="opt${i===sel?' on':''}" data-i="${i}"><b>${esc(p.label)}</b><span>${rub(p.price)}</span></button>`).join('')}</div>
+      <div class="row"><span>Количество</span><div class="qty"><button id="m">−</button><b id="qv">${qty}</b><button id="p">+</button></div></div>
+      <button class="primary" id="add">В корзину · ${rub(o[sel].price*qty)}</button>`
+    :`<div class="hint" style="font-size:14px">Цену и доступные объёмы подскажет менеджер. Добавьте аромат в корзину — уточним при оформлении.</div>
+      <button class="primary" id="add">Добавить в корзину</button>`}
+    <button class="ghost" id="close">Закрыть</button>`);
+    sheet.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ sel=+b.dataset.i; draw(); });
+    const m=document.getElementById('m'), p=document.getElementById('p');
+    if(m){ m.onclick=()=>{ if(qty>1){qty--;draw();} }; p.onclick=()=>{ if(qty<20){qty++;draw();} }; }
+    document.getElementById('close').onclick=closeSheet;
+    document.getElementById('add').onclick=()=>{
+      const v=sel>=0?o[sel]:{label:'объём уточнить',price:null};
+      const ex=cart.find(c=>c.k===k&&c.v===v.label);
+      if(ex) ex.q+=qty; else cart.push({k,b:x.brand,n:x.name,v:v.label,p:v.price,q:qty});
+      store.set('razlito_cart',cart); renderCartBtn(); closeSheet(); toast('Добавлено в корзину');
+    };
+  };
+  draw();
+}
+
+// ===== Корзина =====
+function total(){ return cart.reduce((s,c)=>s+(c.p||0)*c.q,0); }
+function renderCartBtn(){
+  const b=document.getElementById('cartbtn'), n=cart.reduce((s,c)=>s+c.q,0);
+  b.classList.toggle('show',n>0);
+  b.textContent=`Корзина · ${n} ${plural(n,['позиция','позиции','позиций'])} · ${rub(total())}`;
+}
+document.getElementById('cartbtn').onclick=openCart;
+function openCart(){
+  if(!cart.length){ closeSheet(); return; }
+  const unk=cart.some(c=>c.p==null);
+  openSheet(`<div class="s-nm">Корзина</div>
+    ${cart.map((c,i)=>`<div class="ci"><div class="t"><b>${esc(c.b)} — ${esc(c.n)}</b><small>${esc(c.v)} × ${c.q}</small><br><button class="rm" data-i="${i}">Убрать</button></div>
+      <div><div class="p">${c.p!=null?rub(c.p*c.q):'уточнить'}</div><div class="qty" style="margin-top:6px"><button data-d="${i}">−</button><b>${c.q}</b><button data-u="${i}">+</button></div></div></div>`).join('')}
+    <div class="total"><span>Итого</span><span>${rub(total())}${unk?' + уточнить':''}</span></div>
+    <button class="primary" id="order">Оформить заказ</button>
+    <button class="ghost" id="close">Продолжить выбор</button>
+    <div class="hint">Откроется чат с менеджером @${MANAGER}, текст заказа уже будет набран — останется нажать «Отправить». Менеджер подтвердит наличие, доставку и оплату.</div>`);
+  sheet.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ const c=cart[+b.dataset.d]; c.q--; if(c.q<1) cart.splice(+b.dataset.d,1); save(); });
+  sheet.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ cart[+b.dataset.u].q++; save(); });
+  sheet.querySelectorAll('.rm').forEach(b=>b.onclick=()=>{ cart.splice(+b.dataset.i,1); save(); });
+  document.getElementById('close').onclick=closeSheet;
+  document.getElementById('order').onclick=order;
+}
+function save(){ store.set('razlito_cart',cart); renderCartBtn(); if(cart.length) openCart(); else closeSheet(); }
+function orderText(){
+  const lines=cart.map((c,i)=>`${i+1}. ${c.b} — ${c.n}, ${c.v} × ${c.q}${c.p!=null?' = '+rub(c.p*c.q):' (цену уточнить)'}`);
+  return `Здравствуйте! Хочу оформить заказ из магазина RAZLITO:\n${lines.join('\n')}\nИтого: ${rub(total())}${cart.some(c=>c.p==null)?' + позиции с уточнением цены':''}`;
+}
+async function order(){
+  const t=orderText();
+  try{ await navigator.clipboard.writeText(t); }catch(e){}
+  const url=`https://t.me/${MANAGER}?text=${encodeURIComponent(t)}`;
+  try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(url); } else { window.open(url,'_blank'); } }catch(e){ window.open(url,'_blank'); }
+  toast('Текст заказа скопирован — отправьте его менеджеру');
+}
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
+
+load();
+</script>
+</body>
+</html>
