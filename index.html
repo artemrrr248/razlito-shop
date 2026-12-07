@@ -27,6 +27,11 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .chip.on{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
 .brandsel{flex:0 0 auto;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;max-width:180px}
 .count{font-size:12px;color:var(--muted);margin:6px 2px 10px}
+.seg{display:flex;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font-size:14px;color:var(--muted);background:none;border:0}
+.seg button.on{background:var(--gold);color:#1a1408;font-weight:600}
+.seg small{font-size:11px;opacity:.75;margin-left:4px}
+.more{display:block;margin:14px auto 0;padding:11px 18px;border-radius:12px;border:1px solid var(--gold);background:none;color:var(--gold2);font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;text-align:left}
 .ph{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#2b2620,#14120f 70%);position:relative}
@@ -81,6 +86,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
   <header>
     <div class="logo"><b>РАЗЛИТО</b><span>распив и флаконы</span></div>
     <input id="q" class="search" type="search" placeholder="Поиск: бренд или аромат" autocomplete="off">
+    <div class="seg" id="seg"><button data-s="have" class="on">В наличии<small id="n-have"></small></button><button data-s="">Весь ассортимент<small id="n-all"></small></button></div>
     <div class="chips" id="chips"></div>
   </header>
   <div class="count" id="count"></div>
@@ -111,7 +117,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 let cart = store.get('razlito_cart', []);
-let filt = { g:'all', brand:'', q:'', st:'' };
+let filt = { g:'all', brand:'', q:'', st:'have' };
 
 function num(v){ const n=parseInt(String(v||'').replace(/[^\d]/g,''),10); return isNaN(n)?null:n; }
 function rub(n){ return n==null?'':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+'₽'; }
@@ -153,7 +159,7 @@ async function load(){
     }catch(e){}
   }
   ITEMS = ITEMS.filter(x=>x.show!=='нет');
-  ITEMS.sort((a,b)=>a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
+  ITEMS.sort((a,b)=>(isOrd(a)-isOrd(b))||a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
   cart = cart.filter(c=>ITEMS.some(x=>key(x)===c.k));
   buildChips(); render(); renderCartBtn();
 }
@@ -172,11 +178,9 @@ function buildChips(){
   const el=document.getElementById('chips');
   const brands=[...new Set(ITEMS.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b));
   el.innerHTML=G.map(([v,l])=>`<button class="chip${filt.g===v?' on':''}" data-g="${v}">${l}</button>`).join('')+
-    `<select class="brandsel" id="st"><option value="">Все позиции</option><option value="have"${filt.st==='have'?' selected':''}>В наличии</option><option value="order"${filt.st==='order'?' selected':''}>Под заказ</option></select>`+
     `<select class="brandsel" id="brand"><option value="">Все бренды</option>${brands.map(b=>`<option${filt.brand===b?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
   el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ filt.g=b.dataset.g; buildChips(); render(); });
   document.getElementById('brand').onchange=e=>{ filt.brand=e.target.value; render(); };
-  document.getElementById('st').onchange=e=>{ filt.st=e.target.value; render(); };
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function initials(b){ const w=b.replace(/[^A-Za-zА-Яа-яЁё0-9 &]/g,' ').split(/\s+/).filter(Boolean); return (w.length>1?w[0][0]+w[1][0]:b.slice(0,2)).toUpperCase(); }
@@ -184,15 +188,20 @@ function slug(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 function photoUrl(x){ if(x.photo==='-') return ''; return x.photo || ('img/'+slug(x.brand+' '+x.name)+'.jpg'); }
 function isOrd(x){ return x.show==='под заказ'; }
 function genderTag(g){ return g==='для неё'?'для неё':g==='для него'?'для него':g==='унисекс'?'унисекс':''; }
-function visible(){
-  const q=filt.q.trim().toLowerCase();
-  return ITEMS.filter(x=>(!filt.st||(filt.st==='order')===isOrd(x))&&(filt.g==='all'||x.gender===filt.g)&&(!filt.brand||x.brand===filt.brand)&&(!q||(x.brand+' '+x.name).toLowerCase().includes(q)));
+function setSt(s){ filt.st=s; document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===s)); render(); window.scrollTo({top:0}); }
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>setSt(b.dataset.s));
+function visible(st){
+  const q=filt.q.trim().toLowerCase(); if(st===undefined) st=filt.st;
+  return ITEMS.filter(x=>(!st||(st==='order')===isOrd(x))&&(filt.g==='all'||x.gender===filt.g)&&(!filt.brand||x.brand===filt.brand)&&(!q||(x.brand+' '+x.name).toLowerCase().includes(q)));
 }
 function render(){
   const v=visible();
-  document.getElementById('count').textContent=v.length+' '+plural(v.length,['аромат','аромата','ароматов']);
+  const nh=ITEMS.filter(x=>!isOrd(x)).length; document.getElementById('n-have').textContent=nh; document.getElementById('n-all').textContent=ITEMS.length;
+  const extra=filt.st==='have'? visible('').length-v.length : 0;
+  document.getElementById('count').textContent=v.length+' '+plural(v.length,['аромат','аромата','ароматов'])+(filt.st==='have'?' в наличии':'')+(extra>0?' · ещё '+extra+' под заказ':'');
   const grid=document.getElementById('grid');
-  if(!v.length){ grid.innerHTML='<div class="empty">Ничего не нашлось. Напишите менеджеру — подберём.</div>'; return; }
+  const moreBtn=extra>0?`<button class="more" id="more">Показать ещё ${extra} под заказ →</button>`:'';
+  if(!v.length){ grid.innerHTML='<div class="empty">'+(extra>0?'В наличии не нашлось, но есть под заказ.':'Ничего не нашлось. Напишите менеджеру — подберём.')+moreBtn+'</div>'; const m=document.getElementById('more'); if(m) m.onclick=()=>setSt(''); return; }
   grid.innerHTML=v.map(x=>{
     const mp=minPrice(x), gt=genderTag(x.gender);
     return `<button class="card" data-k="${esc(key(x))}">
@@ -200,8 +209,9 @@ function render(){
       <div class="info"><div class="br">${esc(x.brand)}</div><div class="nm">${esc(x.name)}</div>
       ${x.note?`<div class="br" style="text-transform:none">${esc(x.note)}</div>`:''}
       <div class="pr${mp?'':' ask'}">${mp?'от '+rub(mp):'Цену уточнит менеджер'}</div></div></button>`;
-  }).join('');
+  }).join('')+(moreBtn?`<div style="grid-column:1/-1">${moreBtn}</div>`:'');
   grid.querySelectorAll('.card').forEach(c=>c.onclick=()=>openItem(c.dataset.k));
+  const m=document.getElementById('more'); if(m) m.onclick=()=>setSt('');
 }
 function plural(n,f){ const a=n%10,b=n%100; return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]; }
 document.getElementById('q').oninput=e=>{ filt.q=e.target.value; render(); };
