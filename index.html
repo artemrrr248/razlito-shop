@@ -93,6 +93,15 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .prize{margin:12px 0 4px;padding:14px;border-radius:14px;border:1px solid var(--gold);background:rgba(201,168,106,.1);text-align:center}
 .prize b{display:block;font:600 20px/1.25 Georgia,serif;color:var(--gold2);margin-bottom:4px}
 .prize code{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:#000;color:#fff;font-size:15px;letter-spacing:.08em}
+.adv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.dw{position:relative;aspect-ratio:1/1;border-radius:14px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 24px/1 Georgia,serif;color:var(--muted)}
+.dw small{font:500 10.5px/1.2 -apple-system,Roboto,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.dw.today{border-color:var(--gold);background:radial-gradient(circle at 30% 20%,#4a3c22,#1a1816 75%);color:var(--gold2);box-shadow:0 0 0 2px rgba(201,168,106,.35),0 0 18px rgba(201,168,106,.35);animation:pulse 1.8s ease-in-out infinite}
+.dw.open{background:rgba(201,168,106,.12);border-color:rgba(201,168,106,.5);color:var(--gold2)}
+.dw.past{opacity:.38}.dw.lock{opacity:.7}
+@keyframes pulse{50%{box-shadow:0 0 0 2px rgba(201,168,106,.6),0 0 26px rgba(201,168,106,.55)}}
+.fact{margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.5}
+.fact b{display:block;color:var(--gold2);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
 .ci.pz{border-bottom:1px dashed var(--gold)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.92}
@@ -106,6 +115,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
     <input id="q" class="search" type="search" placeholder="Поиск: бренд или аромат" autocomplete="off">
     <div class="seg" id="seg"><button data-s="have" class="on">В наличии<small id="n-have"></small></button><button data-s="">Весь ассортимент<small id="n-all"></small></button></div>
     <button class="spbar" data-s="spec" id="b-spec" style="display:none">🔥 Спецпредложения и наборы<small id="n-spec"></small><span class="arr">→</span></button>
+    <button class="wheelbar" id="b-adv" style="display:none">🎄 Адвент-календарь — подарок каждый день до Нового года<span class="arr">→</span></button>
     <button class="wheelbar" id="b-wheel" style="display:none">🎡 Колесо фортуны — подарок каждый день<span class="arr">→</span></button>
     <div class="chips" id="chips"></div>
   </header>
@@ -125,6 +135,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSc8GnymMQ5yauvjiKRxvkmKeDmwLRrtwW5Le6uNvdfau5BHFjLYU31N06TsmN-32MJnQqRcnNN_USR/pub?gid=0&single=true&output=csv";
 const MANAGER = "razlito_zakaz";
 const CHANNEL = "https://t.me/+ZI6Z-Bmx3OhhMWQy";
+const ADVENT_PUBLIC = false; // кнопка календаря; без неё — только по ссылке t.me/razlito_shop_bot?startapp=advent
 // Игры. CHECK_URL — адрес проверки подписки (Cloudflare Worker). Пока пусто — проверки нет.
 // WHEEL_PUBLIC=false — кнопки колеса в магазине не видно, оно открывается только по ссылке t.me/razlito_shop_bot?startapp=wheel
 const CHECK_URL = "";
@@ -350,8 +361,9 @@ async function wheelState(){ const c=await cloud.get('razlito_wheel'); if(c&&(!W
 function activePrize(){ const w=WHEEL; return (w&&w.prize&&w.prize!=='no'&&w.until>Date.now())?w:null; }
 function nextSpin(){ const w=WHEEL; if(!w) return null; return w.next||addDays(w.day,SPIN_DAYS); }
 function fmtD(ms){ const d=new Date(ms); return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0'); }
-function prizeRow(){ const w=activePrize(); if(!w) return ''; return `<div class="ci pz"><div class="t"><b>🎡 Приз колеса: ${esc(PRIZES[w.prize].d)}</b><small>код ${esc(w.code)} · действует до ${fmtD(w.until)} · менеджер учтёт при оформлении</small></div></div>`; }
-function prizeOrder(){ const w=activePrize(); return w?`\n🎡 Приз колеса фортуны: ${PRIZES[w.prize].d} (код ${w.code}, до ${fmtD(w.until)})`:''; }
+function prizeRow(){ return wheelRow()+advRows(); }
+function wheelRow(){ const w=activePrize(); if(!w) return ''; return `<div class="ci pz"><div class="t"><b>🎡 Приз колеса: ${esc(PRIZES[w.prize].d)}</b><small>код ${esc(w.code)} · действует до ${fmtD(w.until)} · менеджер учтёт при оформлении</small></div></div>`; }
+function prizeOrder(){ const w=activePrize(); return (w?`\n🎡 Приз колеса фортуны: ${PRIZES[w.prize].d} (код ${w.code}, до ${fmtD(w.until)})`:'')+advOrder(); }
 function wheelSVG(){
   const n=SEGS.length, R=150, cols=['#c9a86a','#221f1c'];
   let s=`<svg id="wsvg" viewBox="0 0 300 300"><circle cx="150" cy="150" r="149" fill="#0f0e0d" stroke="#c9a86a" stroke-width="2"/>`;
@@ -407,6 +419,69 @@ async function openWheel(){
   };
 }
 (function(){ const sp=startParam(), btn=document.getElementById('b-wheel'); if(WHEEL_PUBLIC||sp==='wheel'){ btn.style.display='flex'; } btn.onclick=openWheel; if(sp==='wheel') setTimeout(openWheel,600); })();
+
+// ===== Адвент-календарь 14–31 декабря =====
+const ADV_FROM='2026-12-14', ADV_TO='2026-12-31';
+const ADV={
+ '14':['Пробник 2 мл в подарок к заказу распива','Распив — это аромат, перелитый из оригинального флакона в маленький атомайзер. Так можно носить нишевую парфюмерию, не покупая 100 мл.'],
+ '15':['−50% на доставку заказа','Аромат раскрывается в три этапа: верхние ноты звучат первые 10–15 минут, «сердце» — несколько часов, а база остаётся на коже до вечера.'],
+ '16':['−5% на распив','Chanel N°5 (1921) — один из первых ароматов, где альдегиды использовали в большой дозировке. Именно они дают тот самый «искрящийся» эффект.'],
+ '17':['Вернём 100% суммы заказа распива сертификатом в наш магазин электроники — до 10 000₽, действует до 30.01','На увлажнённой коже аромат держится дольше: нанесите крем без запаха, а потом парфюм.'],
+ '18':['3+1: четвёртый распив 5 мл в подарок','Не трите запястья после нанесения: трение нагревает кожу и «съедает» верхние ноты быстрее.'],
+ '19':['Подарочный AROMA BOX «Для неё» (5 ароматов по 2 мл) при заказе от 4 000₽','Худшее место для хранения духов — ванная: перепады температуры и влажность портят аромат. Лучше — тёмный прохладный шкаф.'],
+ '20':['Пробник 5 мл к заказу распива от 3 000₽','Molecule 02 от Escentric Molecules состоит из одного вещества — амброксана. На каждом человеке он звучит по-своему.'],
+ '21':['−20% при заказе от 4 000₽','Baccarat Rouge 540 Франсис Куркджян создал в 2014 году к 250-летию хрустальной мануфактуры Baccarat.'],
+ '22':['−10% на распив 5 мл','Чем выше концентрация, тем стойкость: EDT — около 5–15% масел, EDP — 15–20%, Extrait — от 20%.'],
+ '23':['2 пробника по 2 мл в подарок при заказе от 3 000₽','«Шлейф» по-французски — sillage: так называют след, который остаётся за кораблём на воде.'],
+ '24':['−10% на распив','Почему один аромат пахнет на людях по-разному? Влияют pH кожи, её жирность и температура тела.'],
+ '25':['−30% при заказе от 5 000₽','Натуральная ваниль — одна из самых дорогих специй в мире, дороже только шафран.'],
+ '26':['Бесплатная доставка распива — только сегодня','Уд — смола агарового дерева. Она появляется, когда дерево защищается от грибка, и ценится дороже многих металлов.'],
+ '27':['Третий распив 10 мл (самый недорогой из трёх) в подарок','Для ароматов с ирисом используют корень цветка — его сушат около трёх лет, прежде чем получить масло.'],
+ '28':['−10% на распив от 10 мл','Кофейные зёрна в парфюмерных магазинах — скорее традиция: «обнулить» нос не хуже помогает запах собственной кожи на сгибе локтя.'],
+ '29':['−50% на второй распив 20 мл','Лейеринг — нанесение двух ароматов друг на друга. Так создают свой уникальный аромат, особенно популярно на Востоке.'],
+ '30':['10 мл в подарок при заказе от 5 000₽ (аромат из наличия, до 2 000₽)','В атомайзере 5 мл — примерно 70–80 пшиков: хватит на пару месяцев регулярной носки.'],
+ '31':['−15% на любой распив','Запах сильнее всего связан с памятью и эмоциями. Аромат, который вы носите в Новый год, потом будет возвращать в этот праздник 🎄']
+};
+function advToday(){ const sp=startParam(); if(sp==='advent_demo') return '2026-12-16'; const m=/^advent@(\d{4}-\d{2}-\d{2})$/.exec(sp); return m?m[1]:tday(); }
+function advDemo(){ return startParam()==='advent_demo'||/^advent@/.test(startParam()); }
+let ADVS=store.get('razlito_advent',{});
+async function advState(){ const c=await cloud.get('razlito_advent'); if(c) ADVS={...c,...ADVS}; return ADVS; }
+function advActive(){ const now=Date.now(); return Object.keys(ADVS).sort().filter(d=>ADVS[d]&&ADVS[d].until>now); }
+function advRows(){ return advActive().map(d=>`<div class="ci pz"><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · менеджер учтёт при оформлении</small></div></div>`).join(''); }
+function advOrder(){ return advActive().map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
+async function openAdvent(){
+  await advState();
+  const today=advToday(), days=[];
+  for(let d=ADV_FROM; d<=ADV_TO; d=addDays(d,1)) days.push(d);
+  const before=today<ADV_FROM, after=today>ADV_TO;
+  openSheet(`<div class="s-nm" style="text-align:center">🎄 Адвент-календарь</div>
+    <div class="s-meta" style="text-align:center;margin-bottom:4px">${before?'Стартует 14 декабря — открывай по окошку в день':after?'Календарь завершён — спасибо, что были с нами!':'Каждый день до Нового года — новое окошко: факт о парфюмерии и подарок на распив'}</div>
+    <div class="adv">${days.map(d=>{ const dd=d.slice(8), op=!!ADVS[d];
+      const cls=d===today?(op?'open':'today'):d<today?(op?'open past':'past'):'lock';
+      return `<button class="dw ${cls}" data-d="${d}">${+dd}<small>${op?'открыто':d===today?'открой':d<today?'прошло':'🔒 дек'}</small></button>`; }).join('')}</div>
+    <div id="advres"></div>
+    <div class="hint" style="text-align:center">Приз действует 48 часов. Призы календаря не суммируются с другими акциями и колесом фортуны.</div>
+    <button class="ghost" id="close">← Вернуться к выбору ароматов</button>
+    <div class="hint" style="text-align:center;font-size:12.5px">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>`);
+  document.getElementById('close').onclick=closeSheet;
+  const show=d=>{ const a=ADVS[d], p=ADV[d.slice(8)]; document.getElementById('advres').innerHTML=`<div class="fact"><b>Факт дня · ${fmtDay(d)}</b>${esc(p[1])}</div><div class="prize"><b>${esc(p[0])}</b>Приз уже прикреплён к корзине — менеджер учтёт его при оформлении. Действует до ${fmtD(a.until)}.<br><code>${esc(a.code)}</code></div>`; document.getElementById('advres').scrollIntoView({behavior:'smooth',block:'start'}); };
+  sheet.querySelectorAll('.dw').forEach(b=>b.onclick=async()=>{
+    const d=b.dataset.d;
+    if(d>today){ toast(`Окошко ${fmtDay(d)} откроется ${+d.slice(8)} декабря`); return; }
+    if(d<today&&!ADVS[d]){ toast('Этот день прошёл — заходи каждый день, чтобы не пропустить подарок'); return; }
+    if(ADVS[d]){ show(d); return; }
+    const m=await isMember();
+    if(m===null){ toast('Не получилось проверить подписку, попробуйте ещё раз'); return; }
+    if(!m){ document.getElementById('advres').innerHTML=`<div class="prize"><b>Календарь — только для подписчиков канала</b>Подпишись на РАЗЛИТО и открой окошко ещё раз.<br><button class="primary sub" style="margin-top:10px">Подписаться на канал</button></div>`; return; }
+    const u=tgUser(), uid=u?String(u.id):'0';
+    ADVS[d]={code:'RA'+d.slice(8)+d.slice(5,7)+'-'+uid.slice(-4).padStart(4,'0'),until:Date.now()+48*3600e3,ts:Date.now()};
+    if(!advDemo()){ store.set('razlito_advent',ADVS); cloud.set('razlito_advent',ADVS); }
+    b.className='dw open'; b.querySelector('small').textContent='открыто';
+    try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }catch(e){}
+    show(d); renderCartBtn();
+  });
+}
+(function(){ const sp=startParam(), btn=document.getElementById('b-adv'); const on=ADVENT_PUBLIC||/^advent/.test(sp); if(on) btn.style.display='flex'; btn.onclick=openAdvent; if(/^advent/.test(sp)) setTimeout(openAdvent,600); })();
 
 load();
 </script>
