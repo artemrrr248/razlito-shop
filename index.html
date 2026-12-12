@@ -89,7 +89,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .wh{position:relative;width:min(300px,78vw);aspect-ratio:1/1;margin:8px auto 4px}
 .wh svg{width:100%;height:100%;display:block;transition:transform 4.6s cubic-bezier(.12,.8,.18,1)}
 .wh .pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));z-index:2}
-.wh .hub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--bg);border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font:600 11px/1 Georgia,serif;letter-spacing:.1em;color:var(--gold2)}
+.wh .hub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--bg);border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font:600 26px/1 Georgia,serif;color:var(--gold2)}
 .prize{margin:12px 0 4px;padding:14px;border-radius:14px;border:1px solid var(--gold);background:rgba(201,168,106,.1);text-align:center}
 .prize b{display:block;font:600 20px/1.25 Georgia,serif;color:var(--gold2);margin-bottom:4px}
 .prize code{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:#000;color:#fff;font-size:15px;letter-spacing:.08em}
@@ -330,10 +330,13 @@ const PRIZES={
   p5:{t:'−5%',d:'Скидка 5% на заказ',w:30},
   dl:{t:'Доставка|0₽',d:'Бесплатная доставка заказа от 3 000₽',w:15},
   p10:{t:'−10%',d:'Скидка 10% на заказ',w:10},
-  no:{t:'Завтра!',d:'',w:15}
+  no:{t:'Крути|завтра',d:'Ещё одна попытка завтра',w:15}
 };
 const SEGS=['s2','p5','dl','no','p10','s2','p5','no'];
 const PRIZE_HOURS=48;
+const SPIN_DAYS=7;
+function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+function fmtDay(d){ return d.slice(8,10)+'.'+d.slice(5,7); }
 function tday(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Samara'}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
 function tgUser(){ try{ return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||null; }catch(e){ return null; } }
 function startParam(){ try{ const s=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param; if(s) return s; }catch(e){} return (location.hash||'').replace('#',''); }
@@ -343,8 +346,9 @@ const cloud={
   set(k,v){ try{ if(this.ok()) tg.CloudStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 let WHEEL=store.get('razlito_wheel',null);
-async function wheelState(){ const c=await cloud.get('razlito_wheel'); if(c&&(!WHEEL||c.day>=WHEEL.day)) WHEEL=c; return WHEEL; }
+async function wheelState(){ const c=await cloud.get('razlito_wheel'); if(c&&(!WHEEL||c.ts>(WHEEL.ts||0)||c.day>WHEEL.day)) WHEEL=c; return WHEEL; }
 function activePrize(){ const w=WHEEL; return (w&&w.prize&&w.prize!=='no'&&w.until>Date.now())?w:null; }
+function nextSpin(){ const w=WHEEL; if(!w) return null; return w.next||addDays(w.day,SPIN_DAYS); }
 function fmtD(ms){ const d=new Date(ms); return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0'); }
 function prizeRow(){ const w=activePrize(); if(!w) return ''; return `<div class="ci pz"><div class="t"><b>🎡 Приз колеса: ${esc(PRIZES[w.prize].d)}</b><small>код ${esc(w.code)} · действует до ${fmtD(w.until)} · менеджер учтёт при оформлении</small></div></div>`; }
 function prizeOrder(){ const w=activePrize(); return w?`\n🎡 Приз колеса фортуны: ${PRIZES[w.prize].d} (код ${w.code}, до ${fmtD(w.until)})`:''; }
@@ -367,17 +371,18 @@ async function isMember(){
   try{ const r=await fetch(CHECK_URL.replace(/\/$/,'')+'/check',{method:'POST',body:tg.initData}); const j=await r.json(); return !!j.member; }catch(e){ return null; }
 }
 function pickPrize(){ const ids=Object.keys(PRIZES), sum=ids.reduce((s,k)=>s+PRIZES[k].w,0); let x=Math.random()*sum; for(const k of ids){ x-=PRIZES[k].w; if(x<0) return k; } return 's2'; }
-function prizeHTML(w){
-  if(w.prize==='no') return `<div class="prize"><b>Сегодня без приза 🤍</b>Колесо снова доступно завтра — заходи!</div>`;
+function prizeHTML(w,last){
+  if(last==='no') return `<div class="prize"><b>Бонусная попытка! 🎁</b>Колесо снова откроется для тебя завтра — ${fmtDay(w.next)}. Заходи!</div>${w.prize!=='no'&&w.until>Date.now()?prizeHTML(w):''}`;
+  if(w.prize==='no') return `<div class="prize"><b>Бонусная попытка завтра 🎁</b>Колесо откроется для тебя ${fmtDay(w.next)}.</div>`;
   return `<div class="prize"><b>${esc(PRIZES[w.prize].d)}</b>Приз уже прикреплён к корзине — менеджер учтёт его при оформлении. Действует до ${fmtD(w.until)}.<br><code>${esc(w.code)}</code><div class="hint">Скидки не суммируются с другими акциями и не действуют на наборы.</div></div>`;
 }
 async function openWheel(){
   await wheelState();
-  const today=tday(), done=WHEEL&&WHEEL.day===today;
+  const today=tday(), ns=nextSpin(), done=!!(ns&&today<ns);
   openSheet(`<div class="s-nm" style="text-align:center">Колесо фортуны</div>
-    <div class="s-meta" style="text-align:center;margin-bottom:6px">Одна попытка в день. Призы: пробник 2 мл, −5%, −10%, бесплатная доставка от 3 000₽</div>
-    <div class="wh"><div class="pin"></div>${wheelSVG()}<div class="hub">RZ</div></div>
-    <div id="wres">${done?prizeHTML(WHEEL)+'<div class="hint" style="text-align:center">Следующая попытка — завтра</div>':''}</div>
+    <div class="s-meta" style="text-align:center;margin-bottom:6px">Одна попытка в неделю. Призы: пробник 2 мл, −5%, −10%, бесплатная доставка от 3 000₽ и бонусная попытка завтра</div>
+    <div class="wh"><div class="pin"></div>${wheelSVG()}<div class="hub">R</div></div>
+    <div id="wres">${done?(WHEEL.prize==='no'?'':prizeHTML(WHEEL))+`<div class="hint" style="text-align:center">Следующая попытка — ${fmtDay(ns)}</div>`:''}</div>
     ${done?'':'<button class="primary" id="spin">Крутить колесо</button>'}
     <button class="ghost" id="close">← Вернуться к выбору ароматов</button>
     <div class="hint" style="text-align:center;font-size:12.5px">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>`);
@@ -392,10 +397,13 @@ async function openWheel(){
     const id=pickPrize(), idx=[...SEGS.keys()].filter(i=>SEGS[i]===id), si=idx[Math.floor(Math.random()*idx.length)];
     const u=tgUser(), uid=u?String(u.id):'0', d=today.slice(8,10)+today.slice(5,7);
     const code='RZ'+({s2:'P',p5:'5',dl:'D',p10:'X',no:'N'}[id])+d+'-'+uid.slice(-4).padStart(4,'0');
-    WHEEL={day:today,prize:id,code,until:Date.now()+PRIZE_HOURS*3600e3,user:uid};
+    const prev=activePrize();
+    WHEEL=id==='no'
+      ? (prev?{...prev,day:today,next:addDays(today,1),ts:Date.now()}:{day:today,prize:'no',code:'',until:0,user:uid,next:addDays(today,1),ts:Date.now()})
+      : {day:today,prize:id,code,until:Date.now()+PRIZE_HOURS*3600e3,user:uid,next:addDays(today,SPIN_DAYS),ts:Date.now()};
     store.set('razlito_wheel',WHEEL); cloud.set('razlito_wheel',WHEEL);
     const svg=document.getElementById('wsvg'); svg.style.transform=`rotate(${360*6-si*(360/SEGS.length)}deg)`;
-    setTimeout(()=>{ document.getElementById('wres').innerHTML=prizeHTML(WHEEL); b.remove(); renderCartBtn(); try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred(id==='no'?'warning':'success'); }catch(e){} },4800);
+    setTimeout(()=>{ document.getElementById('wres').innerHTML=prizeHTML(WHEEL,id); b.remove(); renderCartBtn(); try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred(id==='no'?'warning':'success'); }catch(e){} },4800);
   };
 }
 (function(){ const sp=startParam(), btn=document.getElementById('b-wheel'); if(WHEEL_PUBLIC||sp==='wheel'){ btn.style.display='flex'; } btn.onclick=openWheel; if(sp==='wheel') setTimeout(openWheel,600); })();
