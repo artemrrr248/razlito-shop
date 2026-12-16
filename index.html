@@ -380,7 +380,7 @@ function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDa
 function fmtDay(d){ return d.slice(8,10)+'.'+d.slice(5,7); }
 function tday(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Samara'}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
 function tgUser(){ try{ return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||null; }catch(e){ return null; } }
-function rawStart(){ try{ const s=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param; if(s) return s; }catch(e){} return (location.hash||'').replace('#',''); }
+function rawStart(){ try{ if(tg&&tg.initData) return (tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||''; }catch(e){} const h=(location.hash||'').replace('#',''); return /^[\w@.-]{0,64}$/.test(h)?h:''; }
 function startParam(){ return rawStart().split('__')[0]; } // ссылка вида startapp=flacon11__1712_1030: до «__» — куда открыть, после — метка поста для аналитики
 const cloud={
   ok(){ try{ return !!(tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')); }catch(e){ return false; } },
