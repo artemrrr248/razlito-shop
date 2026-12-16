@@ -280,6 +280,7 @@ function closeSheet(){ try{ tg&&tg.BackButton&&tg.BackButton.hide(); }catch(e){}
 bg.onclick=closeSheet;
 function openItem(k){
   const x=ITEMS.find(i=>key(i)===k); if(!x) return;
+  track('item',x.brand+' — '+x.name);
   const o=opts(x); let sel=o.length?0:-1, qty=1;
   const meta=[x.spec, genderTag(x.gender), x.note, isOrd(x)?'под заказ':''].filter(Boolean).join(' · ');
   const draw=()=>{
@@ -302,6 +303,7 @@ function openItem(k){
       const v=sel>=0?o[sel]:{label:'объём уточнить',price:null};
       const ex=cart.find(c=>c.k===k&&c.v===v.label);
       if(ex) ex.q+=qty; else cart.push({k,b:x.brand,n:x.name,v:v.label,p:v.price,q:qty,o:isOrd(x)});
+      track('cart',x.brand+' — '+x.name+' · '+v.label);
       store.set('razlito_cart',cart); renderCartBtn(); closeSheet(); toast('Добавлено в корзину');
     };
   };
@@ -327,7 +329,7 @@ function renderCartBtn(){
   b.classList.toggle('show',n>0);
   b.textContent=`Корзина · ${n} ${plural(n,['позиция','позиции','позиций'])} · ${rub(total())}`;
 }
-document.getElementById('cartbtn').onclick=openCart;
+document.getElementById('cartbtn').onclick=()=>{ track('cart_open'); openCart(); };
 function openCart(){
   if(!cart.length){ closeSheet(); return; }
   const unk=cart.some(c=>c.p==null);
@@ -354,6 +356,7 @@ function orderText(){
 }
 async function order(){
   const t=orderText();
+  track('order',String(total())); flushEv();
   try{ await navigator.clipboard.writeText(t); }catch(e){}
   const url=`https://t.me/${MANAGER}?text=${encodeURIComponent(t)}`;
   try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(url); } else { window.open(url,'_blank'); } }catch(e){ window.open(url,'_blank'); }
@@ -361,7 +364,7 @@ async function order(){
 }
 function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
 
-document.addEventListener('click',e=>{ const a=e.target.closest('.sub'); if(!a) return; e.preventDefault(); try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(CHANNEL); return; } }catch(_){} window.open(CHANNEL,'_blank'); });
+document.addEventListener('click',e=>{ const a=e.target.closest('.sub'); if(!a) return; e.preventDefault(); track('sub'); flushEv(); try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(CHANNEL); return; } }catch(_){} window.open(CHANNEL,'_blank'); });
 // ===== Колесо фортуны =====
 const PRIZES={
   s2:{t:'Пробник|2 мл',d:'Пробник 2 мл в подарок к заказу',w:30},
@@ -377,7 +380,8 @@ function addDays(d,n){ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDa
 function fmtDay(d){ return d.slice(8,10)+'.'+d.slice(5,7); }
 function tday(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Samara'}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
 function tgUser(){ try{ return (tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||null; }catch(e){ return null; } }
-function startParam(){ try{ const s=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param; if(s) return s; }catch(e){} return (location.hash||'').replace('#',''); }
+function rawStart(){ try{ const s=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param; if(s) return s; }catch(e){} return (location.hash||'').replace('#',''); }
+function startParam(){ return rawStart().split('__')[0]; } // ссылка вида startapp=flacon11__1712_1030: до «__» — куда открыть, после — метка поста для аналитики
 const cloud={
   ok(){ try{ return !!(tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')); }catch(e){ return false; } },
   get(k){ return new Promise(r=>{ if(!this.ok()) return r(null); try{ tg.CloudStorage.getItem(k,(e,v)=>{ try{ r(e||!v?null:JSON.parse(v)); }catch(_){ r(null); } }); }catch(e){ r(null); } }); },
@@ -416,6 +420,7 @@ function prizeHTML(w,last){
   return `<div class="prize"><b>${esc(PRIZES[w.prize].d)}</b>Приз уже прикреплён к корзине — менеджер учтёт его при оформлении. Действует до ${fmtD(w.until)}.<br><code>${esc(w.code)}</code><div class="hint">Скидки не суммируются с другими акциями и не действуют на наборы.</div></div>`;
 }
 async function openWheel(){
+  track('wheel');
   await wheelState();
   const today=tday(), ns=nextSpin(), done=!!(ns&&today<ns);
   openSheet(`<div class="s-nm" style="text-align:center">Колесо фортуны</div>
@@ -477,6 +482,7 @@ function advActive(){ const now=Date.now(); return Object.keys(ADVS).sort().filt
 function advRows(){ return advActive().map(d=>`<div class="ci pz"><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · менеджер учтёт при оформлении</small></div></div>`).join(''); }
 function advOrder(){ return advActive().map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
 async function openAdvent(){
+  track('advent');
   await advState();
   const today=advToday(), days=[];
   for(let d=ADV_FROM; d<=ADV_TO; d=addDays(d,1)) days.push(d);
@@ -512,6 +518,7 @@ async function openAdvent(){
 
 // ===== Акция 1+1 на флаконы =====
 function openPromo11(){
+  track('promo11');
   openSheet(`<div class="s-nm" style="text-align:center">🎁 1+1 на флаконы</div>
     <div class="prize"><b>Второй флакон — в подарок</b>Закажи два полноразмерных флакона — в подарок аромат, наименьший по стоимости из двух выбранных.<br>Акция действует до ${fmtDay(promo11Till())} включительно.</div>
     <ul class="sost"><li>Участвуют все ароматы ассортимента — в наличии и под заказ</li><li>Только полноразмерные флаконы</li><li>В подарок — аромат, наименьший по стоимости из двух выбранных</li><li>4 флакона — 2 в подарок, и так далее</li><li>На распив не действует — для распива у нас адвент-календарь 🎄</li><li>Не суммируется с другими акциями</li></ul>
@@ -525,7 +532,7 @@ function openPromo11(){
 
 // ===== Консультация =====
 function openTg(url){ try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(url); return; } }catch(e){} window.open(url,'_blank'); }
-document.addEventListener('click',e=>{ const a=e.target.closest('.cons'); if(!a) return; e.preventDefault();
+document.addEventListener('click',e=>{ const a=e.target.closest('.cons'); if(!a) return; e.preventDefault(); track('cons',a.dataset.about||'');
   const about=a.dataset.about; const txt=about?`Здравствуйте! Хочу консультацию по аромату ${about}`:'Здравствуйте! Хочу получить консультацию по подбору аромата';
   openTg(`https://t.me/${MANAGER}?text=`+encodeURIComponent(txt)); });
 // ===== Доступ только для подписчиков =====
@@ -555,14 +562,21 @@ async function gate(){
   if(!(tg&&tg.initData)){ g.innerHTML=gateHTML('notg'); return; }
   const m=await isMember();
   if(m!==false){ g.remove(); return; } // подписан, либо проверка недоступна — не теряем покупателя
-  g.innerHTML=gateHTML('sub');
+  g.innerHTML=gateHTML('sub'); track('gate'); flushEv();
   document.getElementById('g-check').onclick=async()=>{
     const b=document.getElementById('g-check'), msg=document.getElementById('g-msg'); b.disabled=true; b.textContent='Проверяем…';
     const r=await isMember();
-    if(r!==false){ g.remove(); try{ tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }catch(e){} return; }
+    if(r!==false){ g.remove(); track('gate_pass'); flushEv(); try{ tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }catch(e){} return; }
     b.disabled=false; b.textContent='Я подписался — открыть магазин'; msg.textContent='Пока не видим подписку. Подпишись и нажми ещё раз — иногда Telegram обновляет её несколько секунд.';
   };
 }
+// ===== Аналитика: обезличенные события → таблица «Аналитика» (через тот же Apps Script) =====
+const TRACK = true;
+const _evq=[]; let _evT=null;
+function track(e,k){ try{ if(!(TRACK&&CHECK_URL&&tg&&tg.initData)) return; _evq.push({e,k:k?String(k).slice(0,80):'',t:Date.now()}); clearTimeout(_evT); _evT=setTimeout(flushEv,5000); }catch(_){} }
+function flushEv(){ clearTimeout(_evT); if(!_evq.length) return; const evs=_evq.splice(0,_evq.length); try{ fetch(CHECK_URL,{method:'POST',keepalive:true,body:JSON.stringify({a:'ev',init:tg.initData,sp:rawStart()||'',pl:tg.platform||'',evs})}).catch(()=>{}); }catch(_){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushEv(); });
+track('open'); setTimeout(flushEv,1500);
 gate();
 
 load();
