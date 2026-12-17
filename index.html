@@ -356,6 +356,7 @@ function openCart(){
       <div><div class="p">${c.p!=null?rub(c.p*c.q):'уточнить'}</div><div class="qty" style="margin-top:6px"><button data-d="${i}">−</button><b>${c.q}</b><button data-u="${i}">+</button></div></div></div>`).join('')}
     ${promo11Row()}${prizeRow()}
     <div class="total"><span>Итого</span><span>${rub(total())}${unk?' + уточнить':''}</span></div>
+    <div class="hint" style="margin-top:-4px">💬 Итоговую стоимость с максимальной скидкой — с промокодом, подарками и акциями — подскажет менеджер. Есть промокод? Впишите его в сообщение заказа.</div>
     <button class="primary" id="order">Оформить заказ</button>
     <button class="ghost" id="close">Продолжить выбор</button>
     <div class="hint">Откроется чат с менеджером @${MANAGER}, текст заказа уже будет набран — останется нажать «Отправить». Менеджер подтвердит наличие, доставку и оплату.</div>
@@ -370,7 +371,10 @@ function openCart(){
 function save(){ store.set('razlito_cart',cart); renderCartBtn(); if(cart.length) openCart(); else closeSheet(); }
 function orderText(){
   const lines=cart.map((c,i)=>`${i+1}. ${c.b} — ${c.n}, ${c.v} × ${c.q}${c.p!=null?' = '+rub(c.p*c.q):' (цену уточнить)'}${c.o?' [под заказ]':''}`);
-  return `Здравствуйте! Хочу оформить заказ из магазина RAZLITO:\n${lines.join('\n')}\n${promo11().free?`Акция 1+1 на флаконы: −${rub(promo11().free)}\n`:''}Итого: ${rub(total())}${cart.some(c=>c.p==null)?' + позиции с уточнением цены':''}${prizeOrder()}`;
+  return `Здравствуйте! Хочу оформить заказ из магазина RAZLITO:\n${lines.join('\n')}\n${promo11().free?`Акция 1+1 на флаконы: −${rub(promo11().free)}\n`:''}Итого: ${rub(total())}${cart.some(c=>c.p==null)?' + позиции с уточнением цены':''}${prizeOrder()}
+
+Подскажите, пожалуйста, итоговую стоимость с максимальной скидкой.
+Промокод (если есть): `;
 }
 async function order(){
   if(SHOP_GATE&&CHECK_URL&&tg&&tg.initData){ const m=await isMember(); if(m===false){ orderGate(); return; } } // заказ — только для подписчиков; при сбое проверки не мешаем
@@ -542,6 +546,7 @@ function openPromo11(){
     <div class="prize"><b>Второй флакон — в подарок</b>Закажи два полноразмерных флакона — в подарок аромат, наименьший по стоимости из двух выбранных.<br>Акция действует до ${fmtDay(promo11Till())} включительно.</div>
     <ul class="sost"><li>Участвуют все ароматы ассортимента — в наличии и под заказ</li><li>Только полноразмерные флаконы</li><li>В подарок — аромат, наименьший по стоимости из двух выбранных</li><li>4 флакона — 2 в подарок, и так далее</li><li>На распив не действует — для распива у нас адвент-календарь 🎄</li><li>Не суммируется с другими акциями</li></ul>
     <div class="hint" style="font-size:14px">Не нашли свой аромат? Уточните наличие у менеджера и оформите предзаказ.</div>
+    <div class="hint" style="font-size:14px">💬 Итоговую стоимость пары с максимальной скидкой подскажет менеджер.</div>
     <button class="primary" id="p11go">Выбрать флаконы</button>
     <button class="ghost cons">💬 Подобрать пару или оформить предзаказ</button>
     <button class="ghost" id="close">← Вернуться к выбору ароматов</button>`);
