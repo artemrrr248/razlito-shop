@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>РАЗЛИТО — магазин</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
   --bg:#0f0e0d; --card:#1a1816; --card2:#221f1c; --line:#2e2a26;
@@ -113,8 +112,21 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.92}
 </style>
+<script src="tg-web-app.js?v=802"></script>
 </head>
 <body>
+<div id="bootfail" style="display:none;position:fixed;inset:0;z-index:99;background:#0f0e0d;color:#f3efe9;padding:40px 24px;text-align:center;font:15px/1.5 -apple-system,Roboto,Arial,sans-serif">
+  <div style="font:600 20px/1.3 Georgia,serif;color:#c9a86a;margin-bottom:12px">РАЗЛИТО</div>
+  <div style="font-size:17px;margin-bottom:10px">Магазин долго загружается</div>
+  <div style="color:#a39b91;margin-bottom:22px">Проверьте интернет и откройте магазин ещё раз. Если не помогло — напишите менеджеру, он пришлёт наличие и цены в чат.</div>
+  <a href="https://t.me/razlito_zakaz" style="display:block;background:#c9a86a;color:#0f0e0d;border-radius:14px;padding:14px;text-decoration:none;font-weight:600;margin-bottom:10px">💬 Написать менеджеру</a>
+  <a href="#" onclick="location.reload();return false" style="display:block;border:1px solid #2e2a26;color:#f3efe9;border-radius:14px;padding:14px;text-decoration:none">↻ Обновить</a>
+</div>
+<script>
+window.__RZ_T0=Date.now(); window.__RZ_ERR='';
+window.addEventListener('error',function(e){ try{ window.__RZ_ERR=(window.__RZ_ERR||'')+String(e.message||'').slice(0,60)+';'; }catch(_){} });
+setTimeout(function(){ if(!window.__RZ_OK){ var b=document.getElementById('bootfail'); if(b) b.style.display='block'; try{ window.__RZ_FAIL&&window.__RZ_FAIL(); }catch(_){} } },12000);
+</script>
 <div class="wrap">
   <header>
     <div class="logo"><b>РАЗЛИТО</b><span>распив и флаконы</span></div>
@@ -204,7 +216,7 @@ async function load(){
   ITEMS = normFallback(FALLBACK);
   if(SHEET_CSV_URL){
     try{
-      const r=await fetch(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now());
+      const r=await fetchT(SHEET_CSV_URL+(SHEET_CSV_URL.includes('?')?'&':'?')+'t='+Date.now(),{},5000);
       if(r.ok){ const it=fromSheet(await r.text()); if(it.length) ITEMS=it; }
     }catch(e){}
   }
@@ -212,10 +224,11 @@ async function load(){
   ITEMS.sort((a,b)=>(isOrd(a)-isOrd(b))||((!a.spec)-(!b.spec))||a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
   cart = cart.filter(c=>ITEMS.some(x=>key(x)===c.k));
   buildChips(); render(); renderCartBtn(); openDeep();
+  window.__RZ_OK=true; document.getElementById('bootfail').style.display='none'; track('ready',String(Date.now()-window.__RZ_T0)+(window.__RZ_ERR?' err:'+window.__RZ_ERR:''));
 }
+function fetchT(u,o,ms){ let c=null; try{ c=new AbortController(); }catch(_){} const t=c?setTimeout(()=>c.abort(),ms):0; return fetch(u,Object.assign({},o,c?{signal:c.signal}:{})).finally(()=>clearTimeout(t)); }
 const key = x => x.brand+'|'+x.name;
 // Прямая ссылка на карточку: t.me/razlito_shop_bot?startapp=i-<бренд-аромат>, напр. i-tom-ford-lost-cherry
-function slug(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’`]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50); }
 function itemSlug(x){ return slug(x.brand+' '+x.name); }
 let _deepDone=false;
 function openDeep(){ if(_deepDone) return; const sp=startParam(); if(!/^i-/.test(sp)) return; const s=sp.slice(2); const x=ITEMS.find(i=>itemSlug(i)===s); if(x){ _deepDone=true; setTimeout(()=>openItem(key(x)),500); } }
@@ -417,7 +430,7 @@ function wheelSVG(){
 async function isMember(){
   if(!CHECK_URL) return true;
   if(!(tg&&tg.initData)) return false;
-  try{ const r=await fetch(CHECK_URL,{method:'POST',body:tg.initData}); const j=await r.json(); return typeof j.member==='boolean'?j.member:null; }catch(e){ return null; }
+  try{ const r=await fetchT(CHECK_URL,{method:'POST',body:tg.initData},7000); const j=await r.json(); return typeof j.member==='boolean'?j.member:null; }catch(e){ return null; }
 }
 function pickPrize(){ const ids=Object.keys(PRIZES), sum=ids.reduce((s,k)=>s+PRIZES[k].w,0); let x=Math.random()*sum; for(const k of ids){ x-=PRIZES[k].w; if(x<0) return k; } return 's2'; }
 function prizeHTML(w,last){
@@ -594,6 +607,7 @@ function track(e,k){ try{ if(!(TRACK&&CHECK_URL&&tg&&tg.initData)) return; _evq.
 function flushEv(){ clearTimeout(_evT); if(!_evq.length) return; const evs=_evq.splice(0,_evq.length); try{ fetch(CHECK_URL,{method:'POST',keepalive:true,body:JSON.stringify({a:'ev',init:tg.initData,sp:rawStart()||'',pl:tg.platform||'',evs})}).catch(()=>{}); }catch(_){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushEv(); });
 track('open'); setTimeout(flushEv,1500);
+window.__RZ_FAIL=function(){ track('bootfail',String(Date.now()-window.__RZ_T0)+(window.__RZ_ERR?' err:'+window.__RZ_ERR:'')); flushEv(); };
 gate();
 
 load();
