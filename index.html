@@ -54,6 +54,8 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 .cartbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;background:var(--gold);color:#1a1408;font-weight:700;border-radius:14px;padding:14px 22px;min-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
 .cartbtn.show{display:block}
+body.typing .cartbtn{display:none!important}
+.count.flash{color:var(--gold);transition:color .3s}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card2);border-radius:20px 20px 0 0;max-height:88vh;overflow:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;max-width:720px;margin:0 auto}
 .sheet.open{transform:none}
@@ -132,7 +134,7 @@ setTimeout(function(){ if(!window.__RZ_OK){ var b=document.getElementById('bootf
     <div class="logo"><b>РАЗЛИТО</b><span>распив и флаконы</span></div>
     <div class="subl">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>
     <button class="consult cons">💬 Получить консультацию</button>
-    <input id="q" class="search" type="search" placeholder="Поиск: бренд или аромат" autocomplete="off">
+    <form id="qf" action="#" onsubmit="return false"><input id="q" class="search" type="search" enterkeyhint="search" placeholder="Поиск: бренд или аромат" autocomplete="off"></form>
     <div class="seg" id="seg"><button data-s="have" class="on">В наличии<small id="n-have"></small></button><button data-s="">Весь ассортимент<small id="n-all"></small></button></div>
     <button class="spbar" data-s="spec" id="b-spec" style="display:none">🔥 Спецпредложения и наборы<small id="n-spec"></small><span class="arr">→</span></button>
     <button class="wheelbar" id="b-11" style="display:none">🎁 1+1 на флаконы — второй в подарок<span class="arr">→</span></button>
@@ -289,6 +291,16 @@ function render(){
 }
 function plural(n,f){ const a=n%10,b=n%100; return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]; }
 document.getElementById('q').oninput=e=>{ filt.q=e.target.value; render(); };
+// Поиск: по «Найти» прячем клавиатуру и прокручиваем к результатам
+(function(){ const q=document.getElementById('q'), cnt=document.getElementById('count');
+  q.addEventListener('focus',()=>document.body.classList.add('typing'));
+  q.addEventListener('blur',()=>setTimeout(()=>{ if(document.activeElement!==q) document.body.classList.remove('typing'); },150));
+  function go(){ filt.q=q.value; render(); q.blur(); try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged(); }catch(_){}
+    setTimeout(()=>{ const y=cnt.getBoundingClientRect().top+window.scrollY-8; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); cnt.classList.add('flash'); setTimeout(()=>cnt.classList.remove('flash'),1200); },300);
+    if(q.value.trim()){ const n=visible('').length; toast(n?'Найдено: '+cnt.textContent:'Ничего не нашлось — напишите менеджеру, подберём'); track('search',q.value.trim().slice(0,40)); } }
+  q.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.keyCode===13){ e.preventDefault(); go(); } });
+  document.getElementById('qf').addEventListener('submit',e=>{ e.preventDefault(); go(); });
+})();
 
 // ===== Окно аромата =====
 const sheet=document.getElementById('sheet'), bg=document.getElementById('bg');
@@ -369,9 +381,10 @@ function openCart(){
   document.getElementById('order').onclick=order;
 }
 function save(){ store.set('razlito_cart',cart); renderCartBtn(); if(cart.length) openCart(); else closeSheet(); }
+function hello(){ const t=+store.get('razlito_hi',0)||0, fresh=Date.now()-t>24*3600e3; store.set('razlito_hi',Date.now()); return fresh?'Здравствуйте! ':''; } // приветствие — не чаще раза в сутки
 function orderText(){
   const lines=cart.map((c,i)=>`${i+1}. ${c.b} — ${c.n}, ${c.v} × ${c.q}${c.p!=null?' = '+rub(c.p*c.q):' (цену уточнить)'}${c.o?' [под заказ]':''}`);
-  return `Здравствуйте! Хочу оформить заказ из магазина RAZLITO:\n${lines.join('\n')}\n${promo11().free?`Акция 1+1 на флаконы: −${rub(promo11().free)}\n`:''}Итого: ${rub(total())}${cart.some(c=>c.p==null)?' + позиции с уточнением цены':''}${prizeOrder()}
+  return `${hello()}Хочу оформить заказ из магазина RAZLITO:\n${lines.join('\n')}\n${promo11().free?`Акция 1+1 на флаконы: −${rub(promo11().free)}\n`:''}Итого: ${rub(total())}${cart.some(c=>c.p==null)?' + позиции с уточнением цены':''}${prizeOrder()}
 
 Подскажите, пожалуйста, итоговую стоимость с максимальной скидкой.
 Промокод (если есть): `;
@@ -557,7 +570,7 @@ function openPromo11(){
 // ===== Консультация =====
 function openTg(url){ try{ if(tg&&tg.openTelegramLink){ tg.openTelegramLink(url); return; } }catch(e){} window.open(url,'_blank'); }
 document.addEventListener('click',e=>{ const a=e.target.closest('.cons'); if(!a) return; e.preventDefault(); track('cons',a.dataset.about||'');
-  const about=a.dataset.about; const txt=about?`Здравствуйте! Хочу консультацию по аромату ${about}`:'Здравствуйте! Хочу получить консультацию по подбору аромата';
+  const about=a.dataset.about; const hi=hello(); const txt=about?`${hi}Хочу консультацию по аромату ${about}`:hi+'Хочу получить консультацию по подбору аромата';
   openTg(`https://t.me/${MANAGER}?text=`+encodeURIComponent(txt)); });
 // ===== Доступ только для подписчиков =====
 let MEMBER=null;
