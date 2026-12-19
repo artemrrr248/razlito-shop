@@ -515,21 +515,8 @@ function advDemo(){ return startParam()==='advent_demo'||/^advent@/.test(startPa
 let ADVS=store.get('razlito_advent',{});
 async function advState(){ const c=await cloud.get('razlito_advent'); if(c) ADVS={...c,...ADVS}; return ADVS; }
 function advActive(){ const now=Date.now(); return Object.keys(ADVS).sort().filter(d=>ADVS[d]&&ADVS[d].until>now); }
-// Условия призов адвента: приз попадает в заказ, только если распив в корзине их выполняет
-const ADV_RULE={'14':{min:2000},'15':{},'16':{min:2500},'17':{},'18':{min:3000},'19':{min:4000},'20':{min:3000},'21':{min:4000},'22':{vols:['5 мл'],txt:'распив 5 мл'},'23':{min:3000},'24':{},'25':{min:5000},'26':{},'27':{cnt:['10 мл',3]},'28':{vols:['10 мл','20 мл'],txt:'распив от 10 мл'},'29':{cnt:['20 мл',2]},'30':{min:5000},'31':{}};
-function decants(){ return cart.filter(c=>/^\d+ мл$/.test(c.v)); }
-function decSum(){ return decants().reduce((s,c)=>s+(c.p||0)*c.q,0); }
-function advNeed(d){ // '' — условие выполнено, иначе — чего не хватает
-  const r=ADV_RULE[d.slice(8)]||{}, dc=decants();
-  if(!dc.length) return 'добавьте в корзину распив — приз действует только на распив';
-  if(r.min&&decSum()<r.min) return `добавьте распив ещё на ${rub(r.min-decSum())} (нужен заказ распива от ${rub(r.min)})`;
-  if(r.vols&&!dc.some(c=>r.vols.includes(c.v))) return `нужен ${r.txt}`;
-  if(r.cnt){ const n=dc.filter(c=>c.v===r.cnt[0]).reduce((s,c)=>s+c.q,0); if(n<r.cnt[1]) return `нужно ${r.cnt[1]} распива по ${r.cnt[0]} (сейчас ${n})`; }
-  return '';
-}
-function advRows(){ return advActive().map(d=>{ const nd=advNeed(d);
-  return `<div class="ci pz"${nd?' style="opacity:.6"':''}><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · ${nd?'пока не применяется: '+esc(nd):'менеджер учтёт при оформлении'}</small></div></div>`; }).join(''); }
-function advOrder(){ return advActive().filter(d=>!advNeed(d)).map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
+function advRows(){ return advActive().map(d=>`<div class="ci pz"><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · менеджер учтёт при оформлении</small></div></div>`).join(''); }
+function advOrder(){ return advActive().map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
 async function openAdvent(){
   track('advent');
   await advState();
@@ -552,12 +539,13 @@ async function openAdvent(){
     if(d>today){ toast(`Окошко ${fmtDay(d)} откроется ${+d.slice(8)} декабря`); return; }
     if(d<today&&!ADVS[d]){ toast('Этот день прошёл — заходи каждый день, чтобы не пропустить подарок'); return; }
     if(ADVS[d]){ show(d); return; }
+    if(advDemo()){ const p=ADV[d.slice(8)]; document.getElementById('advres').innerHTML=`<div class="fact"><b>Факт дня · ${fmtDay(d)}</b>${esc(p[1])}</div><div class="prize"><b>${esc(p[0])}</b>Демо-просмотр: приз не прикрепляется к корзине и не действует при заказе.</div>`; return; } // защита: ссылка advent@дата не даёт призов
     const m=await isMember();
     if(m===null){ toast('Не получилось проверить подписку, попробуйте ещё раз'); return; }
     if(!m){ document.getElementById('advres').innerHTML=`<div class="prize"><b>Календарь — только для подписчиков канала</b>Подпишись на РАЗЛИТО и открой окошко ещё раз.<br><button class="primary sub" style="margin-top:10px">Подписаться на канал</button></div>`; return; }
     const u=tgUser(), uid=u?String(u.id):'0';
     ADVS[d]={code:'RA'+d.slice(8)+d.slice(5,7)+'-'+uid.slice(-4).padStart(4,'0'),until:Date.now()+48*3600e3,ts:Date.now()};
-    if(!advDemo()){ store.set('razlito_advent',ADVS); cloud.set('razlito_advent',ADVS); }
+    store.set('razlito_advent',ADVS); cloud.set('razlito_advent',ADVS);
     b.className='dw open'; b.querySelector('small').textContent='открыто';
     try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }catch(e){}
     show(d); renderCartBtn();
