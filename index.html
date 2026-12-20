@@ -113,6 +113,13 @@ body.typing .cartbtn{display:none!important}
 .gate .primary,.gate .ghost{width:100%;max-width:340px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.92}
+.optin{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--card2);border:1px solid var(--gold);border-radius:16px;padding:14px 14px 12px;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.45);display:none}
+.optin.show{display:block}
+.optin b{display:block;color:var(--gold2);font-size:15px;margin-bottom:6px}
+.optin p{margin:0 0 10px;font-size:13px;line-height:1.4;color:var(--text)}
+.optin .r{display:flex;gap:8px}
+.optin button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px}
+.optin button.y{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
 </style>
 <script src="tg-web-app.js?v=802"></script>
 </head>
@@ -150,6 +157,7 @@ setTimeout(function(){ if(!window.__RZ_OK){ var b=document.getElementById('bootf
 <div class="sheet-bg" id="bg"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
+<div class="optin" id="optin"><b>🎁 Подборки и скидки — в личку</b><p>Бот RAZLITO будет присылать наборы дня, новинки и закрытые скидки. Не чаще 2 раз в неделю, отписаться — в один клик.</p><div class="r"><button class="y" id="opt-y">Да, присылайте</button><button id="opt-n">Не сейчас</button></div></div>
 
 <script>
 // ===== Настройки =====
@@ -619,6 +627,28 @@ function orderGate(){
     b.disabled=false; b.textContent='Я подписался — оформить заказ'; msg.textContent='Пока не видим подписку. Подпишись и нажми ещё раз — иногда Telegram обновляет её несколько секунд.';
   };
 }
+// ===== Рассылка: согласие получать сообщения от бота (с 21.12) =====
+// Карточка появляется один раз за визит после 40 с в магазине (не поверх корзины/карточки), «Не сейчас» — снова через 14 дней.
+// «Да» → Telegram спрашивает «Разрешить боту писать вам?» → id попадает в лист «Рассылка — подписчики». Отписка: ссылка startapp=unsub.
+const OPTIN = true;
+function optSt(){ return store.get('razlito_optin',null); }
+function optCan(){ if(!(OPTIN&&CHECK_URL&&tg&&tg.initData)) return false; const s=optSt(); if(s&&s.s==='yes') return false; if(s&&s.s==='no'&&Date.now()-s.t<14*864e5) return false; return true; }
+function optPost(on){ return fetchT(CHECK_URL,{method:'POST',body:JSON.stringify({a:'sub',on:on?1:0,init:tg.initData,sp:rawStart()||''})},8000).then(r=>r.json()).then(j=>!!(j&&j.ok)).catch(()=>false); }
+let _optShown=false;
+function optShow(){ if(_optShown||!optCan()) return; if(sheet.classList.contains('open')||document.querySelector('.gate')){ setTimeout(optShow,15000); return; } _optShown=true; document.getElementById('optin').classList.add('show'); track('optin','show'); }
+function optHide(){ document.getElementById('optin').classList.remove('show'); }
+document.getElementById('opt-n').onclick=()=>{ optHide(); store.set('razlito_optin',{s:'no',t:Date.now()}); track('optin','later'); };
+document.getElementById('opt-y').onclick=()=>{
+  optHide();
+  const done=async ok=>{
+    if(!ok){ store.set('razlito_optin',{s:'no',t:Date.now()}); track('optin','denied'); toast('Без разрешения бот не сможет писать — можно включить позже'); return; }
+    if(await optPost(true)){ store.set('razlito_optin',{s:'yes',t:Date.now()}); track('optin','yes'); try{ tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }catch(e){} toast('Готово! Будем присылать подборки 🤍'); }
+    else toast('Не получилось подключить — попробуйте позже');
+  };
+  try{ const u=tgUser(); if(u&&u.allows_write_to_pm) return done(true); if(tg.requestWriteAccess&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')) tg.requestWriteAccess(ok=>done(!!ok)); else done(false); }catch(e){ done(false); }
+};
+if(startParam()==='unsub'&&tg&&tg.initData){ optPost(false).then(ok=>{ if(ok){ store.set('razlito_optin',{s:'no',t:Date.now()+166*864e5}); track('optin','unsub'); toast('Вы отписались от рассылки бота'); } else toast('Не получилось отписаться — напишите @razlito_zakaz'); }); }
+else setTimeout(optShow,40000);
 // ===== Аналитика: обезличенные события → таблица «Аналитика» (через тот же Apps Script) =====
 const TRACK = true;
 const _evq=[]; let _evT=null;
