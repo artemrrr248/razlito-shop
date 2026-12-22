@@ -29,6 +29,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,
 .seg{display:flex;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
 .seg button{flex:1;padding:9px 6px;border-radius:9px;font-size:14px;color:var(--muted);background:none;border:0}
 .seg button.on{background:var(--gold);color:#1a1408;font-weight:600}
+.seg button{white-space:nowrap}@media(max-width:400px){.seg button{font-size:13px;padding:9px 3px}.seg small{margin-left:2px}}
 .seg small{font-size:11px;opacity:.75;margin-left:4px}
 .spbar{display:flex;align-items:center;width:100%;margin-top:8px;padding:11px 14px;border-radius:12px;border:1px solid #e8664a;background:rgba(232,102,74,.1);color:#f08a72;font-size:14px;font-weight:600;text-align:left}
 .spbar small{margin-left:6px;font-weight:400;opacity:.8}.spbar .arr{margin-left:auto}.spbar.on{background:#e8664a;color:#fff}
@@ -120,6 +121,24 @@ body.typing .cartbtn{display:none!important}
 .optin .r{display:flex;gap:8px}
 .optin button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px}
 .optin button.y{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+/* Отзывы */
+header{margin:0 -14px;padding-left:14px;padding-right:14px}
+body.rev .chips,body.rev .count,body.rev .wheelbar,body.rev #b-spec{display:none!important}
+body.rev .grid{display:block}
+.rv-h{font:600 24px/1.2 Georgia,serif;margin:14px 0 4px;text-align:left}.rv-p{color:var(--muted);font-size:14px;margin:0 0 14px}
+.rv-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:0 14px 4px;scrollbar-width:none}.rv-car::-webkit-scrollbar{display:none}
+.rv-sl{flex:0 0 min(84%,340px);scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.rv-im{height:min(96vw,390px);display:flex;align-items:center;justify-content:center;background:#0a0908}.rv-im img{width:100%;height:100%;object-fit:contain;display:block}
+.rv-t{padding:12px 14px 13px;font-weight:600;font-size:15px;line-height:1.3;text-align:left}
+.rv-a{display:inline-block;margin:7px 14px 0 0;color:var(--gold2);font-size:13.5px;font-weight:500;text-align:left;padding:3px 0}
+.rv-dots{display:flex;justify-content:center;gap:6px;margin:12px 0 22px}.rv-dots i{width:6px;height:6px;border-radius:6px;background:var(--line);transition:.2s}.rv-dots i.on{width:18px;background:var(--gold)}
+.rv-ch{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 12px;padding:0 14px;scrollbar-width:none}.rv-ch::-webkit-scrollbar{display:none}
+.rv-li{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}.rv-li img{width:100%;height:auto;display:block}
+@media(min-width:640px){.rv-list{columns:2;column-gap:12px}.rv-li{break-inside:avoid}}
+.rv-cta{margin:20px 0 8px;padding:16px;border-radius:18px;border:1px solid var(--gold);background:rgba(201,168,106,.1);text-align:left}.rv-cta b{display:block;font:600 19px/1.25 Georgia,serif;color:var(--gold2);margin-bottom:5px}.rv-cta p{margin:0;font-size:14px;line-height:1.45}
+.rv-strip{grid-column:1/-1;padding:4px 0 6px}.rv-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}.rv-top b{font:600 18px/1.2 Georgia,serif}.rv-top button{color:var(--gold2);font-size:14px;padding:4px 0}
+.rv-mini{flex:0 0 300px;scroll-snap-align:center;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card);display:flex;align-items:center}.rv-mini img{width:100%;height:auto;display:block}
+.rv-it{margin:16px 0 4px}.rv-it>b{display:block;font-size:14px;margin-bottom:8px}.rv-it img{width:100%;height:auto;max-height:340px;object-fit:contain;object-position:left;border-radius:14px;display:block}
 </style>
 <script src="tg-web-app.js?v=802"></script>
 </head>
@@ -142,7 +161,7 @@ setTimeout(function(){ if(!window.__RZ_OK){ var b=document.getElementById('bootf
     <div class="subl">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>
     <button class="consult cons">💬 Получить консультацию</button>
     <form id="qf" action="#" onsubmit="return false"><input id="q" class="search" type="search" enterkeyhint="search" placeholder="Поиск: бренд или аромат" autocomplete="off"></form>
-    <div class="seg" id="seg"><button data-s="have" class="on">В наличии<small id="n-have"></small></button><button data-s="">Весь ассортимент<small id="n-all"></small></button></div>
+    <div class="seg" id="seg"><button data-s="have" class="on">В наличии<small id="n-have"></small></button><button data-s="">Весь ассортимент<small id="n-all"></small></button><button data-s="rev" id="b-rev" style="display:none">💬 Отзывы</button></div>
     <button class="spbar" data-s="spec" id="b-spec" style="display:none">🔥 Спецпредложения и наборы<small id="n-spec"></small><span class="arr">→</span></button>
     <button class="wheelbar" id="b-11" style="display:none">🎁 1+1 на флаконы — второй в подарок<span class="arr">→</span></button>
     <button class="wheelbar" id="b-adv" style="display:none">🎄 Адвент-календарь — подарок каждый день до Нового года<span class="arr">→</span></button>
@@ -233,7 +252,7 @@ async function load(){
   ITEMS = ITEMS.filter(x=>x.show!=='нет');
   ITEMS.sort((a,b)=>(isOrd(a)-isOrd(b))||((!a.spec)-(!b.spec))||a.brand.localeCompare(b.brand)||a.name.localeCompare(b.name));
   cart = cart.filter(c=>ITEMS.some(x=>key(x)===c.k));
-  buildChips(); render(); renderCartBtn(); openDeep();
+  buildChips(); render(); renderCartBtn(); openDeep(); if(/^reviews/.test(startParam())) setSt('rev');
   window.__RZ_OK=true; document.getElementById('bootfail').style.display='none'; track('ready',String(Date.now()-window.__RZ_T0)+(window.__RZ_ERR?' err:'+window.__RZ_ERR:''));
 }
 function fetchT(u,o,ms){ let c=null; try{ c=new AbortController(); }catch(_){} const t=c?setTimeout(()=>c.abort(),ms):0; return fetch(u,Object.assign({},o,c?{signal:c.signal}:{})).finally(()=>clearTimeout(t)); }
@@ -255,6 +274,50 @@ function opts(x){
 function minOpt(x){ const o=opts(x); return o.length?o.reduce((a,b)=>b.price<a.price?b:a):null; }
 function minPrice(x){ const p=opts(x).map(o=>o.price); return p.length?Math.min(...p):null; }
 
+// ===== Отзывы (с 22.12): настоящие сообщения клиентов без имён и номеров. Картинки: img/otz/. Ссылка: startapp=reviews =====
+// f файл, t заголовок, g темы (a ароматы, u упаковка, p подарки, d доставка), s слаги ароматов — отзыв виден и в карточке аромата
+const REV=[{"f":"kirke","t":"Kirke и пробники в одной посылке","g":"apd","w":597,"h":753,"s":["tiziana-terenzi-kirke"]},{"f":"velikolepny","t":"«Все запахи великолепны»","g":"ap","w":634,"h":616},{"f":"kompliment","t":"«Аромат комплимента — отвал башки»","g":"p","w":634,"h":658},{"f":"kotik","t":"Коробка с котиком","g":"up","w":567,"h":875},{"f":"another13","t":"Another 13, Erba Pura и пробники","g":"ap","w":573,"h":684,"s":["le-labo-another-13","xerjoff-erba-pura","nasomatto-narcotic-venus"]},{"f":"bant","t":"Коробка с бантом","g":"u","w":536,"h":612},{"f":"podoshli","t":"«Ароматы мне подошли»","g":"a","w":560,"h":515},{"f":"vse","t":"«Всё великолепно!!!»","g":"p","w":534,"h":660},{"f":"zoloto","t":"Распив с бантом","g":"up","w":567,"h":435},{"f":"oshibka","t":"Право на ошибку перед полноразмером","g":"a","w":606,"h":530},{"f":"ganymede","t":"«Мой Ганимед снова со мной»","g":"ap","w":645,"h":519,"s":["marc-antoine-barrois-ganymede","byredo-bal-d-afrique"]},{"f":"kinder","t":"Киндер-сюрприз для взрослых","g":"p","w":568,"h":336},{"f":"ne-vse","t":"Подошли не все, и это нормально","g":"ad","w":506,"h":439},{"f":"iskusstvo","t":"«Упаковка — произведение искусства»","g":"up","w":432,"h":272},{"f":"aventus","t":"Влюбилась в Aventus с пробника","g":"ap","w":546,"h":254,"s":["creed-aventus"]},{"f":"moi","t":"«Все ароматы невероятные и мои»","g":"ap","w":582,"h":223},{"f":"vpervye","t":"Первый заказ у нас","g":"a","w":591,"h":265},{"f":"chestnost","t":"«Отдельное спасибо за честность»","g":"ap","w":601,"h":167},{"f":"molekula","t":"Уже хочет следующий","g":"ad","w":583,"h":172,"s":["escentric-molecules-molecule-01","escentric-molecules-molecule-02"]},{"f":"bystro","t":"Быстро и красиво","g":"ud","w":521,"h":215},{"f":"horosh","t":"Давно хотела попробовать","g":"a","w":545,"h":199},{"f":"bomba","t":"Подарок понравился первым","g":"up","w":410,"h":231},{"f":"podarochek","t":"«Всегда есть подарочек»","g":"up","w":476,"h":200},{"f":"komande","t":"Пожелание всей команде","g":"up","w":470,"h":317},{"f":"eshche","t":"«Хочу заказать ещё»","g":"a","w":542,"h":353},{"f":"rekomend","t":"«Буду вас всем рекомендовать»","g":"p","w":419,"h":196},{"f":"obaldenno","t":"«Все запахи очень понравились»","g":"a","w":551,"h":213},{"f":"dostavili","t":"«Очень быстро доставили»","g":"ud","w":502,"h":191},{"f":"super","t":"«Ароматы супер»","g":"ap","w":516,"h":269},{"f":"akciya","t":"Уже наметила следующий","g":"p","w":589,"h":176},{"f":"prezenty","t":"«Спасибо за презенты»","g":"pd","w":580,"h":171}];
+const REV_PUBLIC=false; // false — отзывы видны только по ссылке startapp=reviews_demo
+function revOn(){ return REV_PUBLIC||/^reviews/.test(startParam()); }
+if(revOn()) document.getElementById('b-rev').style.display='';
+const REV_CAR=9, REV_G=[['','Все'],['a','Ароматы'],['u','Упаковка'],['p','Подарки'],['d','Доставка']];
+let revG='', revN=6;
+const revImg=(r,lazy)=>`<img src="img/otz/${r.f}.jpg" width="${r.w}" height="${r.h}" alt="Отзыв клиента: ${esc(r.t)}"${lazy?' loading="lazy"':''}>`;
+function revBuy(r){ const x=(r.s||[]).map(s=>ITEMS.find(i=>itemSlug(i)===s)).filter(Boolean); return x.map(i=>`<button class="rv-a" data-k="${esc(key(i))}">${esc(i.brand+' '+i.name)} →</button>`).join(''); }
+function revBind(el){ el.querySelectorAll('.rv-a').forEach(b=>b.onclick=()=>openItem(b.dataset.k)); }
+function renderRev(){
+  const grid=document.getElementById('grid'), car=REV.slice(0,REV_CAR);
+  grid.innerHTML=`<h2 class="rv-h">Пишут наши клиенты</h2><p class="rv-p">Настоящие сообщения из переписки. Имена и номера убрали.</p>
+    <div class="rv-car" id="rvc">${car.map((r,i)=>`<div class="rv-sl"><div class="rv-im">${revImg(r,i>1)}</div><div class="rv-t">${esc(r.t)}${revBuy(r)}</div></div>`).join('')}</div>
+    <div class="rv-dots" id="rvd">${car.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div>
+    <div class="rv-ch">${REV_G.map(([v,l])=>`<button class="chip${revG===v?' on':''}" data-r="${v}">${l}</button>`).join('')}</div><div class="rv-list" id="rvl"></div><div id="rvm"></div>
+    <div class="rv-cta"><b>Уже заказывали у нас?</b><p>Напишите пару слов о своём аромате. В следующий заказ распива положим пробник 2 мл на ваш выбор.</p><button class="primary" id="rvw">Оставить отзыв</button></div>
+    <button class="ghost" id="rvb">Выбрать аромат</button>`;
+  const c=document.getElementById('rvc'), dots=document.querySelectorAll('#rvd i');
+  c.addEventListener('scroll',()=>{ const w=c.firstElementChild.offsetWidth+12, end=c.scrollLeft+c.clientWidth>=c.scrollWidth-4, n=end?dots.length-1:Math.min(dots.length-1,Math.round(c.scrollLeft/w)); dots.forEach((d,i)=>d.classList.toggle('on',i===n)); },{passive:true});
+  grid.querySelectorAll('.rv-ch .chip').forEach(b=>b.onclick=()=>{ revG=b.dataset.r; revN=6; grid.querySelectorAll('.rv-ch .chip').forEach(q=>q.classList.toggle('on',q===b)); revList(); });
+  document.getElementById('rvw').onclick=()=>{ track('reviews','write'); const u='https://t.me/razlito_zakaz?text='+encodeURIComponent('Здравствуйте! Хочу оставить отзыв о заказе: '); if(tg&&tg.initData&&tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u,'_blank'); };
+  document.getElementById('rvb').onclick=()=>setSt('have');
+  revBind(c); revList();
+}
+function revList(){
+  const l=(revG?REV.filter(r=>r.g.includes(revG)):REV.slice(REV_CAR)), box=document.getElementById('rvl'), m=document.getElementById('rvm');
+  box.innerHTML=l.slice(0,revN).map(r=>`<div class="rv-li">${revImg(r,true)}<div class="rv-t">${esc(r.t)}${revBuy(r)}</div></div>`).join('');
+  m.innerHTML=l.length>revN?`<button class="more" id="rvmore">Показать ещё ${l.length-revN}</button>`:'';
+  const b=document.getElementById('rvmore'); if(b) b.onclick=()=>{ revN+=8; revList(); };
+  revBind(box);
+}
+// Лента в каталоге: после первых четырёх ароматов, если нет поиска и фильтров
+function revStrip(grid){
+  if(!revOn()) return;
+  if(filt.q.trim()||filt.brand||filt.g!=='all'||filt.st==='spec') return; const at=grid.querySelectorAll('.card')[3]; if(!at) return;
+  const pick=['moi','aventus','vpervye','chestnost','molekula','bystro'].map(f=>REV.find(r=>r.f===f));
+  at.insertAdjacentHTML('afterend',`<div class="rv-strip"><div class="rv-top"><b>Пишут клиенты</b><button class="rv-all">Все отзывы →</button></div><div class="rv-car">${pick.map(r=>`<button class="rv-mini rv-all">${revImg(r,true)}</button>`).join('')}</div></div>`);
+  grid.querySelectorAll('.rv-all').forEach(b=>b.onclick=()=>setSt('rev'));
+}
+// Отзыв в карточке аромата
+function revItem(x){ if(!revOn()) return ''; const s=itemSlug(x), r=REV.find(q=>(q.s||[]).includes(s)); return r?`<div class="rv-it"><b>Пишут клиенты</b>${revImg(r,false)}</div>`:''; }
+
 // ===== Каталог =====
 const G = [['all','Все'],['для неё','Для неё'],['для него','Для него'],['унисекс','Унисекс']];
 function buildChips(){
@@ -271,13 +334,14 @@ function slug(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 function photoUrl(x){ if(x.photo==='-') return ''; return x.photo || ('img/'+slug(x.brand+' '+x.name)+'.jpg'); }
 function isOrd(x){ return x.show==='под заказ'; }
 function genderTag(g){ return g==='для неё'?'для неё':g==='для него'?'для него':g==='унисекс'?'унисекс':''; }
-function setSt(s){ filt.st=s; document.querySelectorAll('#seg button,#b-spec').forEach(b=>b.classList.toggle('on',b.dataset.s===s)); render(); window.scrollTo({top:0}); }
+function setSt(s){ filt.st=s; if(s==='rev') track('reviews','open'); document.querySelectorAll('#seg button,#b-spec').forEach(b=>b.classList.toggle('on',b.dataset.s===s)); render(); window.scrollTo({top:0}); }
 document.querySelectorAll('#seg button,#b-spec').forEach(b=>b.onclick=()=>setSt(b.dataset.s));
 function visible(st){
   const q=filt.q.trim().toLowerCase(); if(st===undefined) st=filt.st;
-  return ITEMS.filter(x=>(!st||(st==='spec'?!!x.spec:(st==='order')===isOrd(x)))&&(filt.g==='all'||x.gender===filt.g)&&(!filt.brand||x.brand===filt.brand)&&(!q||(x.brand+' '+x.name).toLowerCase().includes(q)));
+  return ITEMS.filter(x=>(!st||st==='rev'||(st==='spec'?!!x.spec:(st==='order')===isOrd(x)))&&(filt.g==='all'||x.gender===filt.g)&&(!filt.brand||x.brand===filt.brand)&&(!q||(x.brand+' '+x.name).toLowerCase().includes(q)));
 }
 function render(){
+  document.body.classList.toggle('rev',filt.st==='rev'); if(filt.st==='rev'){ renderRev(); return; }
   const v=visible();
   const nh=ITEMS.filter(x=>!isOrd(x)).length; document.getElementById('n-have').textContent=nh; document.getElementById('n-all').textContent=ITEMS.length;
   const ns=ITEMS.filter(x=>x.spec).length; document.getElementById('n-spec').textContent=ns; document.getElementById('b-spec').style.display=ns?'':'none';
@@ -294,11 +358,12 @@ function render(){
       ${x.note?`<div class="br" style="text-transform:none">${esc(x.note)}</div>`:''}
       <div class="pr${mp?'':' ask'}">${mp?(isSet(x)?'':'от ')+(mo.old?'<s>'+rub(mo.old)+'</s>':'')+rub(mp):'Цену уточнит менеджер'}</div></div></button>`;
   }).join('')+(moreBtn?`<div style="grid-column:1/-1">${moreBtn}</div>`:'');
+  revStrip(grid);
   grid.querySelectorAll('.card').forEach(c=>c.onclick=()=>openItem(c.dataset.k));
   const m=document.getElementById('more'); if(m) m.onclick=()=>setSt('');
 }
 function plural(n,f){ const a=n%10,b=n%100; return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]; }
-document.getElementById('q').oninput=e=>{ filt.q=e.target.value; render(); };
+document.getElementById('q').oninput=e=>{ filt.q=e.target.value; if(filt.st==='rev') setSt('have'); else render(); };
 // Поиск: по «Найти» прячем клавиатуру и прокручиваем к результатам
 (function(){ const q=document.getElementById('q'), cnt=document.getElementById('count');
   q.addEventListener('focus',()=>document.body.classList.add('typing'));
@@ -330,6 +395,7 @@ function openItem(k){
       <button class="primary" id="add">Добавить в корзину</button>`}
     ${isOrd(x)?'<div class="hint" style="font-size:13px">Под заказ: привезём от поставщика, срок и наличие подтвердит менеджер.</div>':''}
     ${promo11On()&&!isSet(x)&&x.flacon?`<div class="prize" style="text-align:left;padding:10px 12px"><b style="font-size:15px;margin:0">🎁 1+1 на флаконы до ${fmtDay(promo11Till())}</b>Закажи два флакона — в подарок аромат, наименьший по стоимости из двух выбранных.</div>`:''}
+    ${revItem(x)}
     <button class="ghost cons" data-about="${esc(x.brand+' — '+x.name)}">💬 Консультация по этому аромату</button>
     <button class="ghost" id="close">← Вернуться к выбору ароматов</button>
     <div class="hint" style="text-align:center;font-size:12.5px">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>`);
@@ -523,8 +589,21 @@ function advDemo(){ return startParam()==='advent_demo'||/^advent@/.test(startPa
 let ADVS=store.get('razlito_advent',{});
 async function advState(){ const c=await cloud.get('razlito_advent'); if(c) ADVS={...c,...ADVS}; return ADVS; }
 function advActive(){ const now=Date.now(); return Object.keys(ADVS).sort().filter(d=>ADVS[d]&&ADVS[d].until>now); }
-function advRows(){ return advActive().map(d=>`<div class="ci pz"><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · менеджер учтёт при оформлении</small></div></div>`).join(''); }
-function advOrder(){ return advActive().map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
+// Условия призов адвента: приз попадает в заказ, только если распив в корзине их выполняет
+const ADV_RULE={'14':{min:2000},'15':{},'16':{min:2500},'17':{},'18':{min:3000},'19':{min:4000},'20':{min:3000},'21':{min:4000},'22':{vols:['5 мл'],txt:'распив 5 мл'},'23':{min:3000},'24':{},'25':{min:5000},'26':{},'27':{cnt:['10 мл',3]},'28':{vols:['10 мл','20 мл'],txt:'распив от 10 мл'},'29':{cnt:['20 мл',2]},'30':{min:5000},'31':{}};
+function decants(){ return cart.filter(c=>/^\d+ мл$/.test(c.v)); }
+function decSum(){ return decants().reduce((s,c)=>s+(c.p||0)*c.q,0); }
+function advNeed(d){ // '' — условие выполнено, иначе — чего не хватает
+  const r=ADV_RULE[d.slice(8)]||{}, dc=decants();
+  if(!dc.length) return 'добавьте в корзину распив — приз действует только на распив';
+  if(r.min&&decSum()<r.min) return `добавьте распив ещё на ${rub(r.min-decSum())} (нужен заказ распива от ${rub(r.min)})`;
+  if(r.vols&&!dc.some(c=>r.vols.includes(c.v))) return `нужен ${r.txt}`;
+  if(r.cnt){ const n=dc.filter(c=>c.v===r.cnt[0]).reduce((s,c)=>s+c.q,0); if(n<r.cnt[1]) return `нужно ${r.cnt[1]} распива по ${r.cnt[0]} (сейчас ${n})`; }
+  return '';
+}
+function advRows(){ return advActive().map(d=>{ const nd=advNeed(d);
+  return `<div class="ci pz"${nd?' style="opacity:.6"':''}><div class="t"><b>🎄 Приз календаря ${fmtDay(d)}: ${esc(ADV[d.slice(8)][0])}</b><small>код ${esc(ADVS[d].code)} · действует до ${fmtD(ADVS[d].until)} · ${nd?'пока не применяется: '+esc(nd):'менеджер учтёт при оформлении'}</small></div></div>`; }).join(''); }
+function advOrder(){ return advActive().filter(d=>!advNeed(d)).map(d=>`\n🎄 Приз адвент-календаря ${fmtDay(d)}: ${ADV[d.slice(8)][0]} (код ${ADVS[d].code}, до ${fmtD(ADVS[d].until)})`).join(''); }
 async function openAdvent(){
   track('advent');
   await advState();
@@ -541,7 +620,7 @@ async function openAdvent(){
     <button class="ghost" id="close">← Вернуться к выбору ароматов</button>
     <div class="hint" style="text-align:center;font-size:12.5px">🤍 <a class="sub">Подпишись на канал, чтобы не потерять нас</a></div>`);
   document.getElementById('close').onclick=closeSheet;
-  const show=d=>{ const a=ADVS[d], p=ADV[d.slice(8)]; document.getElementById('advres').innerHTML=`<div class="fact"><b>Факт дня · ${fmtDay(d)}</b>${esc(p[1])}</div><div class="prize"><b>${esc(p[0])}</b>Приз уже прикреплён к корзине — менеджер учтёт его при оформлении. Действует до ${fmtD(a.until)}.<br><code>${esc(a.code)}</code></div>`; document.getElementById('advres').scrollIntoView({behavior:'smooth',block:'start'}); };
+  const show=d=>{ const a=ADVS[d], p=ADV[d.slice(8)]; document.getElementById('advres').innerHTML=`<div class="fact"><b>Факт дня · ${fmtDay(d)}</b>${esc(p[1])}</div><div class="prize"><b>${esc(p[0])}</b>Приз сохранён и попадёт в заказ, когда корзина выполнит условие. Действует до ${fmtD(a.until)}.<br><code>${esc(a.code)}</code></div>`; document.getElementById('advres').scrollIntoView({behavior:'smooth',block:'start'}); };
   sheet.querySelectorAll('.dw').forEach(b=>b.onclick=async()=>{
     const d=b.dataset.d;
     if(d>today){ toast(`Окошко ${fmtDay(d)} откроется ${+d.slice(8)} декабря`); return; }
